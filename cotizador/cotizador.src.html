@@ -146,9 +146,10 @@ input.price.mod{background:var(--warnBg);border-color:var(--warn)}
 
   <section class="card">
     <h2>Confirmar e imprimir</h2>
-    <p class="small" style="margin:0 0 12px">Revisa la hoja de la derecha. Al generar, el número queda registrado y se descarga el Word con la hoja membretada de fondo, lista para imprimir.</p>
+    <p class="small" style="margin:0 0 12px">Revisa la hoja de la derecha. Al generar, el número queda registrado y se descarga en Word (editable) o en PDF (listo para enviar), con la hoja membretada de fondo.</p>
     <div class="act">
-      <button id="gen" class="pri">Confirmar y descargar Word</button>
+      <button id="gen" class="pri">Descargar Word</button>
+      <button id="genPdf" class="pri">Descargar PDF</button>
       <button id="nueva" class="ghost">Nueva cotización</button>
     </div>
     <div id="msg" class="msg" hidden></div>
@@ -168,6 +169,7 @@ input.price.mod{background:var(--warnBg);border-color:var(--warn)}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 {
 const BG = "__BG__";
@@ -339,30 +341,108 @@ async function buildDocx(){
   z.file(`word/media/firma.${ft}`, firma.src.split(',')[1], {base64:true});
   return z.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
+
+/* ---------- PDF ---------- */
+function buildPdf(){
+  const d = new window.jspdf.jsPDF({unit:'in', format:'letter', compress:true});
+  const L = 1.47, R = 7.3, W = R - L, TOP = 2.15, BOT = 11 - 1.35;
+  const bg = () => d.addImage(BG, 'JPEG', 0, 0, 8.5, 11, 'membrete', 'FAST');
+  const lh = pt => pt * 1.22 / 72;
+  let y = TOP;
+  bg();
+  const newPage = () => { d.addPage(); bg(); y = TOP; };
+  const ensure = h => { if (y + h > BOT) newPage(); };
+  const font = (b, pt, color) => { d.setFont('helvetica', b ? 'bold' : 'normal'); d.setFontSize(pt); d.setTextColor(...(color || [0,0,0])); };
+  const runs = (parts, o = {}) => {           // parts: [[text, bold], ...] on one line
+    const pt = o.sz || 10; y += o.before || 0; ensure(lh(pt));
+    let x = L;
+    if (o.right) { x = R - parts.reduce((a, [t, b]) => (font(b, pt), a + d.getTextWidth(t)), 0); }
+    parts.forEach(([t, b]) => { font(b, pt); d.text(t, x, y + pt * .82 / 72); x += d.getTextWidth(t); });
+    y += lh(pt);
+  };
+  const wrap = (t, o = {}) => { const pt = o.sz || 10; y += o.before || 0; font(o.b, pt); d.splitTextToSize(t, W).forEach(s => { ensure(lh(pt)); font(o.b, pt); d.text(s, L, y + pt * .82 / 72); y += lh(pt); }); };
+
+  runs([[fechaLarga(), false]], {right:true});
+  runs([[S.trat, false]], {before:.55});
+  if (S.nombre) runs([[S.nombre, true]]);
+  if (S.cargo) runs([[S.cargo, false]]);
+  runs([[S.empresa, true]]);
+  runs([['Presente', false], ['.', true]]);
+  runs([['PROFORMA:', true], [' ' + String(S.num).padStart(6,'0') + '-' + year(), false]]);
+  runs([['De nuestras consideraciones.', false]], {before:.3});
+  wrap(S.intro, {before:.42});
+  y += .04;
+
+  const CW = COLS.map(w => w / 1440), pad = .07, tpt = 7.5, BLUE = [47,109,181];
+  d.setLineWidth(.008); d.setDrawColor(0);
+  const head = () => {
+    const h = .27; ensure(h); let x = L;
+    ['PRODUCTO','Medida','Cantidad','PRECIO UNIDAD','Precio Final'].forEach((t, i) => {
+      d.rect(x, y, CW[i], h); font(true, tpt, BLUE);
+      d.text(t, i ? x + CW[i] / 2 : x + pad, y + h / 2 + tpt * .3 / 72, {align: i ? 'center' : 'left'}); x += CW[i];
+    });
+    y += h;
+  };
+  head();
+  const row = (cells, o = {}) => {
+    font(true, tpt);
+    const lines = cells.map((t, i) => d.splitTextToSize(String(t), (o.widths || CW)[i] - 2 * pad));
+    const h = Math.max(o.h || .35, Math.max(...lines.map(l => l.length)) * lh(tpt) + .12);
+    if (y + h > BOT) { newPage(); head(); }
+    let x = L;
+    lines.forEach((ls, i) => {
+      const w = (o.widths || CW)[i], al = (o.align || [])[i] || 'left';
+      d.rect(x, y, w, h); font(true, tpt);
+      ls.forEach((s, k) => d.text(s, al === 'center' ? x + w / 2 : al === 'right' ? x + w - pad : x + pad, y + .06 + tpt * .82 / 72 + k * lh(tpt), {align: al}));
+      x += w;
+    });
+    y += h;
+  };
+  S.items.forEach(it => row([it.n, it.m, fmtQty(it), fmtUnit(it.p), fmtMoney(lineTotal(it))], {align:['left','left','center','center','center']}));
+  if (S.showTotal) row(['TOTAL', fmtMoney(total())], {widths:[CW[0]+CW[1]+CW[2]+CW[3], CW[4]], align:['right','center'], h:.27});
+
+  y += .4; ensure(.6);
+  [['Forma de entrega:', S.entrega], ['Forma de Pago:', S.pago], ['Disponibilidad:', S.disp], ['Validez de la oferta', S.validez]].forEach(([l, v]) => {
+    font(true, 7.5); d.text(l, L, y + 7.5 * .82 / 72); font(false, 7.5); d.text(String(v), L + 1.02, y + 7.5 * .82 / 72); y += lh(7.5);
+  });
+
+  const sh = S.conFirma ? 1.9 * firma.h / firma.w : .55;
+  ensure(.3 + lh(11) + sh + .1 + 3 * lh(11));
+  runs([['Atentos saludos.', true]], {before:.3, sz:10.5});
+  if (S.conFirma) d.addImage(firma.src, firma.type === 'png' ? 'PNG' : 'JPEG', L + .1, y + .04, 1.9, sh);
+  y += sh + .16;
+  ['Ing. Jorge Velásquez T.', 'Gerente Comercial', 'MAGREB S.A.'].forEach(t => runs([[t, true]], {sz:10.5}));
+  d.setProperties({title: 'Proforma ' + code(), author: 'MAGREB S.A.'});
+  return d.output('blob');
+}
+window.__buildPdf = buildPdf;
 window.__buildDocx = buildDocx; window.__setState = s => { S = Object.assign(blank(), s); fillForm(); };
 
 /* ---------- confirm, register, download ---------- */
 const msg = (t, ok) => { const m = $('msg'); m.hidden = false; m.className = 'msg ' + (ok ? 'ok' : 'bad'); m.textContent = t; };
-$('gen').onclick = async () => {
+async function generar(fmt){
   if (!S.empresa.trim()) { msg('Escribe la compañía a la que va dirigida la cotización.'); $('empresa').focus(); return; }
   if (!S.items.length) { msg('Agrega al menos un producto.'); return; }
   const bad = S.items.findIndex(it => !String(it.n).trim() || pnum(it.p) <= 0 || pnum(it.q) <= 0);
   if (bad >= 0) { msg(`Revisa la línea ${bad + 1}: necesita descripción, cantidad y precio mayores a cero.`); return; }
-  $('gen').disabled = true;
+  const label = fmt === 'pdf' ? 'PDF' : 'Word';
+  $('gen').disabled = $('genPdf').disabled = true;
   try {
-    const blob = await buildDocx();
+    const blob = fmt === 'pdf' ? buildPdf() : await buildDocx();
     const rec = JSON.parse(JSON.stringify(S)); rec.codigo = code(); rec.total = total(); rec.actualizado = new Date().toISOString(); rec.auto = false; S.auto = false;
     let saved = false;
-    if (db) { try { await db.collection('cotizaciones').doc(code()).set(rec); saved = true; } catch (e) { msg('No se pudo registrar en el historial (' + (e.code || 'error') + '); igual se descarga el Word.'); } }
+    if (db) { try { await db.collection('cotizaciones').doc(code()).set(rec); saved = true; } catch (e) { msg('No se pudo registrar en el historial (' + (e.code || 'error') + '); igual se descarga el archivo.'); } }
     else { maxNum = Math.max(maxNum, S.num); try { localStorage.setItem('magreb-max', maxNum); } catch (e) {} saved = true; }
-    const name = `COT-${code()}-${S.empresa.trim().replace(/[^\wÁÉÍÓÚÑáéíóúñ -]/g,'').replace(/\s+/g,'_').slice(0,40)}.docx`;
+    const name = `COT-${code()}-${S.empresa.trim().replace(/[^\wÁÉÍÓÚÑáéíóúñ -]/g,'').replace(/\s+/g,'_').slice(0,40)}.${fmt}`;
     let done = false;
     if (downloads) { try { await downloads.save({filename: name, data: blob}); done = true; } catch (e) { msg(e.code === 'declined' ? 'Descarga cancelada. La cotización quedó registrada; puedes volver a descargarla.' : 'No se pudo descargar aquí (' + (e.code || 'error') + ').'); } }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); done = true; }
-    if (done) msg(`Proforma ${code()} ${saved ? 'registrada y ' : ''}descargada como ${name}. Para la siguiente, pulsa “Nueva cotización”.`, true);
-  } catch (e) { msg('Error al generar el Word: ' + (e.message || e)); }
-  $('gen').disabled = false;
-};
+    if (done) msg(`Proforma ${code()} ${saved ? 'registrada y ' : ''}descargada en ${label} como ${name}. Puedes bajar también el otro formato con el mismo número; para la siguiente, pulsa “Nueva cotización”.`, true);
+  } catch (e) { msg(`Error al generar el ${label}: ` + (e.message || e)); }
+  $('gen').disabled = $('genPdf').disabled = false;
+}
+$('gen').onclick = () => generar('docx');
+$('genPdf').onclick = () => generar('pdf');
 $('nueva').onclick = () => { const keep = {ciudad: S.ciudad, entrega: S.entrega, pago: S.pago, disp: S.disp, validez: S.validez}; S = Object.assign(blank(), keep, {num: Math.max(maxNum + 1, START)}); $('msg').hidden = true; fillForm(); window.scrollTo({top:0, behavior:'smooth'}); };
 
 /* ---------- history ---------- */
