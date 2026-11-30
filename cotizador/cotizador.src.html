@@ -1,0 +1,401 @@
+<title>Cotizador Magreb</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an order desk tool for a sales manager
+   IDEA the letterhead sheet itself, filled in live as the form is typed
+   PICTURE a true-proportion letter page on the Magreb letterhead, sticky beside the form
+   COLOUR white ground, ink #16241a, Magreb green #4d7c2a leading, table blue #2f6db5 for prices
+   TYPE Source Sans 3 for the tool; Calibri inside the sheet, as in Word
+   LAYOUT laptop: form left, sheet right (sticky); phone: title, sheet, form */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1511);--ink:light-dark(#16241a,#e6efe6);--mute:light-dark(#5b6a5e,#9aab9d);--line:light-dark(#d6dfd6,#2c3a2f);--soft:light-dark(#f3f7f0,#18221a);--green:light-dark(#4d7c2a,#8cc45a);--greenInk:light-dark(#ffffff,#0f1511);--blue:light-dark(#2f6db5,#7fb0ec);--warn:light-dark(#9a5b00,#f0b45a);--warnBg:light-dark(#fff4e0,#2b2112);--err:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1320px;margin:0 auto;padding-block:24px 64px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+h1{font-size:clamp(30px,4vw,42px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+.num{display:flex;align-items:center;gap:10px;background:var(--green);color:var(--greenInk);border-radius:10px;padding:8px 14px}
+.num label{font-size:14px;font-weight:600}
+.num input{width:4.6em;font:700 20px/1 "Source Sans 3",sans-serif;background:transparent;color:inherit;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 50%,transparent);padding:2px 0;font-variant-numeric:tabular-nums}
+.num span{font:700 20px/1 "Source Sans 3",sans-serif}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:1000px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}.sheetcol{position:sticky;top:16px;align-self:start}}
+.sheetcol{order:-1}
+@media(min-width:1000px){.sheetcol{order:1}}
+section.card{border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px;background:var(--bg)}
+section.card h2{font-size:20px;margin:0 0 12px;line-height:1.2}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:12px}
+.f{display:flex;flex-direction:column;gap:4px}
+.f>span{font-size:14px;font-weight:600;color:var(--mute)}
+input,select,textarea{font:16px/1.3 "Source Sans 3",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{resize:vertical;min-height:72px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+button{font:600 15px/1 "Source Sans 3",sans-serif;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:11px 14px;cursor:pointer;min-height:44px}
+button:hover{border-color:var(--green)}
+button.pri{background:var(--green);color:var(--greenInk);border-color:var(--green)}
+button.pri:hover{filter:brightness(1.08)}
+button:disabled{opacity:.55;cursor:default}
+.ghost{background:transparent}
+.picker{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-bottom:14px}
+@media(max-width:560px){.picker{grid-template-columns:1fr 1fr}.picker select{grid-column:1/-1}}
+.items{display:flex;flex-direction:column;gap:10px}
+.it{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;gap:8px 10px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.it .c-n{grid-column:span 3}
+.it .c-m{grid-column:span 2}
+.it .h{font-size:13px;color:var(--mute);font-weight:600;display:block;margin-bottom:3px}
+.it input,.it select{padding:8px 8px}
+.it .tot{font-weight:700;font-size:18px;padding-top:28px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.it .del{padding:0;width:44px;margin-top:20px;font-size:22px;color:var(--err);background:transparent}
+.ref{font-size:13px;color:var(--mute);margin-top:3px;white-space:nowrap}
+.ref.mod{color:var(--warn);font-weight:600}
+.ref button{min-height:0;padding:0;border:0;background:none;color:var(--blue);font-size:13px;text-decoration:underline}
+input.price{font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+input.price.mod{background:var(--warnBg);border-color:var(--warn)}
+@media(max-width:560px){.it{grid-template-columns:1fr 1fr}.it .c-n,.it .c-m{grid-column:1/-1}.it .tot{padding-top:4px;text-align:left}.it .del{margin-top:0;justify-self:end}}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--mute);text-align:center}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.sum b{font-size:20px;font-variant-numeric:tabular-nums}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--green)}
+.cond{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:12px}
+.act{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.act .pri{font-size:17px;padding:14px 20px}
+.msg{margin-top:12px;font-size:15px;padding:10px 12px;border-radius:8px}
+.msg.ok{background:var(--soft);border:1px solid var(--green)}
+.msg.bad{background:var(--warnBg);border:1px solid var(--warn)}
+.sheetbox{container-type:inline-size;width:100%;max-width:640px;margin:0 auto}
+.page{--in:calc(100cqw/8.5);position:relative;width:100%;aspect-ratio:8.5/11;background:#fff url("__BG__") center/100% 100% no-repeat;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.18),0 8px 24px rgba(0,0,0,.08);overflow:hidden;font-family:Calibri,Carlito,"Source Sans 3",sans-serif;font-size:calc(var(--in)*11/72);line-height:1.2}
+.pg{position:absolute;left:calc(var(--in)*1.47);right:calc(var(--in)*1.2);top:calc(var(--in)*2.15)}
+.pg p{margin:0}
+.pg .ph{color:#9aa39c}
+.pg table{width:100%;border-collapse:collapse;margin-top:calc(var(--in)*.04);font-size:calc(var(--in)*8/72);font-weight:700}
+.pg th{color:#2f6db5;text-align:center;border:calc(var(--in)*.008) solid #000;height:calc(var(--in)*.27);padding:0 calc(var(--in)*.06)}
+.pg th:first-child{text-align:left}
+.pg td{border:calc(var(--in)*.008) solid #000;height:calc(var(--in)*.35);vertical-align:top;padding:calc(var(--in)*.06);text-align:center}
+.pg td:first-child,.pg td:nth-child(2){text-align:left}
+.pg .cd{font-size:calc(var(--in)*7.5/72);display:grid;grid-template-columns:calc(var(--in)*.87) 1fr}
+.pg .cd b{font-weight:700}
+.pg .firma{display:block;width:calc(var(--in)*1.9);margin:calc(var(--in)*.04) 0 calc(var(--in)*.02) calc(var(--in)*.1)}
+.sheetnote{font-size:14px;color:var(--mute);text-align:center;margin-top:10px}
+.hist{width:100%;border-collapse:collapse;font-size:15px}
+.hist th,.hist td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.hist th{font-size:13px;color:var(--mute)}
+.hist td.n{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+.hist td.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hist button{min-height:36px;padding:6px 10px;font-size:14px}
+.scroll{overflow-x:auto}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:600px){.hist thead{display:none}.hist tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding-block:8px;border-bottom:1px solid var(--line)}.hist td{border:0;padding:2px 0}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <h1>Cotizador Magreb</h1>
+  <div class="num"><label for="num">Proforma N.º</label><span id="numYear">2026-</span><input id="num" inputmode="numeric" value="002290" aria-label="Número de cotización"></div>
+</header>
+
+<div class="grid">
+<div class="formcol">
+  <section class="card">
+    <h2>Destinatario</h2>
+    <div class="row">
+      <label class="f"><span>Tratamiento</span><select id="trat"><option>Señores</option><option>Señor</option><option>Señora</option><option>Ingeniero</option><option>Ingeniera</option><option>Doctor</option><option>Doctora</option></select></label>
+      <label class="f"><span>Dirigido a (nombre)</span><input id="nombre" placeholder="Ej. Ing. Carlos Pérez" autocomplete="off"></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="f"><span>Cargo (opcional)</span><input id="cargo" placeholder="Ej. Jefe de Compras" autocomplete="off"></label>
+      <label class="f"><span>Compañía *</span><input id="empresa" placeholder="Ej. Agroflex" autocomplete="off"></label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="f"><span>Ciudad</span><input id="ciudad" value="Guayaquil"></label>
+      <label class="f"><span>Fecha</span><input id="fecha" type="date"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Productos y precios</h2>
+    <div class="picker">
+      <select id="pick" aria-label="Producto de la lista de precios"></select>
+      <button id="addPick" class="pri">Agregar</button>
+      <button id="addFree">Línea libre</button>
+    </div>
+    <div class="items" id="items"></div>
+    <div class="sum">
+      <label class="chk"><input type="checkbox" id="showTotal"> Mostrar fila de total en la cotización</label>
+      <span>Total: <b id="sumTotal">$0.00</b></span>
+    </div>
+    <p class="small" style="margin:8px 0 0">El precio de referencia viene de la Lista de precios Magreb 2026. Escribe el precio final en cada línea; las celdas cambiadas se marcan en ámbar. Precio final = cantidad × factor de unidad × precio (1 millar = 1.000 unidades).</p>
+  </section>
+
+  <section class="card">
+    <h2>Texto y condiciones</h2>
+    <label class="f"><span>Párrafo de presentación</span><textarea id="intro"></textarea></label>
+    <div class="cond" style="margin-top:12px">
+      <label class="f"><span>Forma de entrega</span><input id="entrega" value="Puesto en sitio"></label>
+      <label class="f"><span>Forma de pago</span><input id="pago" value="CONTADO"></label>
+      <label class="f"><span>Disponibilidad</span><input id="disp" value="Confirmación, previa orden de compra o email."></label>
+      <label class="f"><span>Validez de la oferta</span><input id="validez" value="5 días."></label>
+    </div>
+    <div class="act" style="margin-top:14px">
+      <label class="chk"><input type="checkbox" id="conFirma" checked> Incluir firma</label>
+      <label class="f" style="flex:1 1 14em"><span>Cambiar imagen de firma (PNG/JPG, opcional)</span><input type="file" id="firmaFile" accept="image/png,image/jpeg"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Confirmar e imprimir</h2>
+    <p class="small" style="margin:0 0 12px">Revisa la hoja de la derecha. Al generar, el número queda registrado y se descarga el Word con la hoja membretada de fondo, lista para imprimir.</p>
+    <div class="act">
+      <button id="gen" class="pri">Confirmar y descargar Word</button>
+      <button id="nueva" class="ghost">Nueva cotización</button>
+    </div>
+    <div id="msg" class="msg" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2>Cotizaciones emitidas</h2>
+    <div id="histBox"><p class="small" id="histEmpty">Cargando registro…</p></div>
+  </section>
+</div>
+
+<div class="sheetcol">
+  <div class="sheetbox"><div class="page" id="page"><div class="pg" id="pg"></div></div></div>
+  <p class="sheetnote">Vista previa en tamaño carta, con las mismas medidas que el Word.</p>
+</div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const BG = "__BG__";
+const FIRMA0 = "__FIRMA__";
+const START = 2290;
+const UNITS = {millar:{l:'millar',f:1000}, unidad:{l:'und.',f:1}, kg:{l:'kg',f:1}};
+const RAW = [
+ ['Espuma Dura Duro',[['Cuello Dura Duro','35x50x04',0.085],['Cuello Dura Duro','35x50x05',0.098],['Protector de 4mm Dura Duro','50x55x04',0.126],['Protector Sombrilla Dura Duro','55x55x04',0.126],['Protector de Orito Dura Duro','30x30x05',0.06012],['Protector de Plato Laminado','76x76x04',2,'unidad'],['Protector de Plato Laminado','76x76x08',2.45,'unidad'],['Protector de Gaveta Pitahaya','35x55x04',0.75,'unidad']]],
+ ['Espuma EcoPro',[['Cuello Ecopro','35x50x02',0.03],['Cuello Ecopro','35x50x05',0.06],['Protector de 4mm Ecopro','50x55x04',0.075],['Protector de 3mm Ecopro','50x50x03',0.045],['Protector de Plátano Ecopro','75x75x04',0.16851]]],
+ ['Lámina espuma',[['Lámina 20x40x0.2 cm','20x40x02',0.015],['Lámina 26x43x0.2 cm','26x43x02',0.026],['Lámina 15x50x0.2 cm','15x50x02',0.015],['Lámina 30x50x0.2 cm','30x50x02',0.03413],['Lámina 32x50x0.2 cm','32x50x02',0.035],['Lámina 35x50x0.3 cm','35x50x03',0.05],['Lámina 37x58.5x0.3 cm','37x58,5x03',0.055],['Metros de malla para fruta','1000 metros',120,'unidad']]],
+ ['Película (precio por kg)',[['Película Natural - Agrícola','',2.5,'kg'],['Película Polypride','',2.8,'kg'],['Película Polypride + Azufre','',2.85,'kg'],['Película Tecvan','',3.5,'kg'],['Película Tecvan + Azufre','',3.55,'kg']]],
+ ['Otros',[['Cabo Fortex','1H25',18,'unidad'],['Cinta de enfunde','Varios colores',2.35,'unidad']]]
+];
+const PRODUCTS = [];
+RAW.forEach(([c,list])=>list.forEach(([n,m,p,u])=>PRODUCTS.push({c,n,m,p,u:u||'millar'})));
+const INTRO = 'Grato extenderle un cordial y grato saludo acorde a vuestro requerimiento me permito hacer extensiva nuestra propuesta en relación a los productos fabricados por MAGREB S.A.';
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+
+let firma = {src: FIRMA0, w: 597, h: 213, type: 'png'};
+let db = null, downloads = null, hist = [], maxNum = START - 1;
+let S = blank();
+
+function blank(){ return {num: START, fecha: today(), ciudad:'Guayaquil', trat:'Señores', nombre:'', cargo:'', empresa:'', intro: INTRO, items: [], showTotal:false, conFirma:true, entrega:'Puesto en sitio', pago:'CONTADO', disp:'Confirmación, previa orden de compra o email.', validez:'5 días.', auto:true}; }
+const year = () => (S.fecha || today()).slice(0,4);
+const code = () => year() + '-' + String(S.num).padStart(6,'0');
+const fechaLarga = () => { const [y,m,d] = (S.fecha||today()).split('-').map(Number); return `${S.ciudad || 'Guayaquil'}, ${d} de ${MESES[m-1]} del ${y}`; };
+const pnum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : 0; };
+const fmtUnit = v => { const n = pnum(v); const dec = (String(n).split('.')[1] || '').length; const d = Math.max(n < 1 ? 3 : 2, Math.min(dec, 5)); return '$' + n.toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d}); };
+const fmtMoney = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtQty = it => { const q = pnum(it.q); const u = UNITS[it.u] || UNITS.unidad; const qs = q.toLocaleString('es-EC', {maximumFractionDigits:2}); return it.u === 'millar' ? `${qs} ${q === 1 ? 'millar' : 'millares'}` : `${qs} ${u.l}`; };
+const lineTotal = it => pnum(it.q) * (UNITS[it.u]?.f || 1) * pnum(it.p);
+const total = () => S.items.reduce((a, it) => a + lineTotal(it), 0);
+
+/* ---------- form ---------- */
+$('pick').innerHTML = RAW.map(([c]) => `<optgroup label="${esc(c)}">` + PRODUCTS.map((p,i) => p.c === c ? `<option value="${i}">${esc(p.n)}${p.m ? ' · ' + esc(p.m) : ''} — ${fmtUnit(p.p)}${p.u === 'kg' ? ' /kg' : ''}</option>` : '').join('') + '</optgroup>').join('');
+const FIELDS = ['trat','nombre','cargo','empresa','ciudad','fecha','intro','entrega','pago','disp','validez'];
+function fillForm(){ FIELDS.forEach(k => $(k).value = S[k] ?? ''); $('showTotal').checked = !!S.showTotal; $('conFirma').checked = S.conFirma !== false; $('num').value = String(S.num).padStart(6,'0'); renderItems(); render(); }
+FIELDS.forEach(k => $(k).addEventListener('input', () => { S[k] = $(k).value; render(); }));
+$('showTotal').onchange = () => { S.showTotal = $('showTotal').checked; render(); };
+$('conFirma').onchange = () => { S.conFirma = $('conFirma').checked; render(); };
+$('num').addEventListener('input', () => { const n = parseInt($('num').value.replace(/\D/g,''), 10); if (n > 0) { S.num = n; S.auto = false; render(); } });
+$('num').addEventListener('blur', () => $('num').value = String(S.num).padStart(6,'0'));
+$('addPick').onclick = () => { const p = PRODUCTS[+$('pick').value]; S.items.push({n: p.n, m: p.m, q: 1, u: p.u, p: p.p, ref: p.p}); renderItems(); render(); };
+$('addFree').onclick = () => { S.items.push({n:'', m:'', q:1, u:'unidad', p:'', ref:null}); renderItems(); render(); const ins = $('items').querySelectorAll('.c-n input'); ins[ins.length-1]?.focus(); };
+
+function renderItems(){
+  const box = $('items');
+  if (!S.items.length) { box.innerHTML = '<div class="empty">Elige un producto de la lista y pulsa <b>Agregar</b>, o crea una línea libre.</div>'; updSum(); return; }
+  box.innerHTML = S.items.map((it,i) => `<div class="it" data-i="${i}">
+    <label class="c-n"><span class="h">Producto</span><input data-k="n" value="${esc(it.n)}" placeholder="Descripción"></label>
+    <label class="c-m"><span class="h">Medida</span><input data-k="m" value="${esc(it.m)}"></label>
+    <label><span class="h">Cantidad</span><input data-k="q" inputmode="decimal" value="${esc(it.q)}"></label>
+    <label><span class="h">Unidad</span><select data-k="u">${Object.entries(UNITS).map(([k,u]) => `<option value="${k}"${it.u===k?' selected':''}>${k==='millar'?'Millar':k==='kg'?'Kg':'Unidad'}</option>`).join('')}</select></label>
+    <label><span class="h">Precio unidad</span><input data-k="p" class="price" inputmode="decimal" value="${esc(it.p)}"><div class="ref"></div></label>
+    <div class="tot"></div>
+    <button class="del" title="Quitar línea" aria-label="Quitar línea">×</button>
+  </div>`).join('');
+  box.querySelectorAll('.it').forEach(row => {
+    const i = +row.dataset.i;
+    row.querySelectorAll('[data-k]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { S.items[i][el.dataset.k] = el.value; updRow(row, i); render(); }));
+    row.querySelector('.del').onclick = () => { S.items.splice(i,1); renderItems(); render(); };
+    updRow(row, i);
+  });
+}
+function updRow(row, i){
+  const it = S.items[i], ref = row.querySelector('.ref'), pi = row.querySelector('.price');
+  const mod = it.ref != null && pnum(it.p) !== it.ref;
+  pi.classList.toggle('mod', mod);
+  ref.className = 'ref' + (mod ? ' mod' : '');
+  if (it.ref == null) ref.textContent = 'Sin precio de lista';
+  else { ref.innerHTML = `Lista: ${esc(fmtUnit(it.ref))}${mod ? ' · <button type="button">usar</button>' : ''}`; const b = ref.querySelector('button'); if (b) b.onclick = () => { it.p = it.ref; pi.value = it.ref; updRow(row, i); render(); }; }
+  row.querySelector('.tot').textContent = fmtMoney(lineTotal(it));
+  updSum();
+}
+const updSum = () => $('sumTotal').textContent = fmtMoney(total());
+
+/* ---------- live sheet ---------- */
+function render(){
+  $('numYear').textContent = year() + '-';
+  const ph = (v, p) => v ? esc(v) : `<span class="ph">${esc(p)}</span>`;
+  const rows = S.items.length ? S.items.map(it => `<tr><td>${ph(it.n,'Producto')}</td><td>${esc(it.m)}</td><td>${esc(fmtQty(it))}</td><td>${esc(fmtUnit(it.p))}</td><td>${esc(fmtMoney(lineTotal(it)))}</td></tr>`).join('')
+    : '<tr><td class="ph">Agrega productos</td><td></td><td></td><td></td><td></td></tr>';
+  const tot = S.showTotal && S.items.length ? `<tr><td colspan="4" style="text-align:right">TOTAL</td><td>${esc(fmtMoney(total()))}</td></tr>` : '';
+  const in_ = v => `calc(var(--in)*${v})`;
+  $('pg').innerHTML = `
+    <p style="text-align:right">${esc(fechaLarga())}</p>
+    <p style="margin-top:${in_(.55)}">${esc(S.trat)}</p>
+    ${S.nombre ? `<p><b>${esc(S.nombre)}</b></p>` : ''}
+    ${S.cargo ? `<p>${esc(S.cargo)}</p>` : ''}
+    <p><b>${ph(S.empresa,'Compañía')}</b></p>
+    <p>Presente<b>.</b></p>
+    <p><b>PROFORMA:</b> ${esc(String(S.num).padStart(6,'0') + '-' + year())}</p>
+    <p style="margin-top:${in_(.3)}">De nuestras consideraciones.</p>
+    <p style="margin-top:${in_(.42)}">${esc(S.intro)}</p>
+    <table><thead><tr><th style="width:34%">PRODUCTO</th><th style="width:13.5%">Medida</th><th style="width:19%">Cantidad</th><th style="width:17.3%">PRECIO UNIDAD</th><th>Precio Final</th></tr></thead><tbody>${rows}${tot}</tbody></table>
+    <div class="cd" style="margin-top:${in_(.4)}"><b>Forma de entrega:</b><span>${esc(S.entrega)}</span><b>Forma de Pago:</b><span>${esc(S.pago)}</span><b>Disponibilidad:</b><span>${esc(S.disp)}</span><b>Validez de la oferta</b><span>${esc(S.validez)}</span></div>
+    <p style="margin-top:${in_(.3)}"><b>Atentos saludos.</b></p>
+    ${S.conFirma ? `<img class="firma" alt="" src="${firma.src}">` : `<div style="height:${in_(.7)}"></div>`}
+    <p><b>Ing. Jorge Velásquez T.</b></p><p><b>Gerente Comercial</b></p><p><b>MAGREB S.A.</b></p>`;
+  saveDraft();
+}
+
+/* ---------- firma upload ---------- */
+$('firmaFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { const img = new Image(); img.onload = () => { firma = {src: r.result, w: img.naturalWidth, h: img.naturalHeight, type: f.type.includes('png') ? 'png' : 'jpeg'}; render(); }; img.src = r.result; };
+  r.readAsDataURL(f);
+};
+
+/* ---------- Word (.docx) ---------- */
+const X = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const run = (t, o = {}) => `<w:r><w:rPr>${o.b ? '<w:b/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.sz ? `<w:sz w:val="${o.sz}"/><w:szCs w:val="${o.sz}"/>` : ''}</w:rPr><w:t xml:space="preserve">${X(t)}</w:t></w:r>`;
+const para = (runs, o = {}) => `<w:p><w:pPr>${o.tabs || ''}<w:spacing w:before="${o.before || 0}" w:after="${o.after || 0}" w:line="240" w:lineRule="auto"/>${o.jc ? `<w:jc w:val="${o.jc}"/>` : ''}${o.sz ? `<w:rPr><w:sz w:val="${o.sz}"/></w:rPr>` : ''}</w:pPr>${runs}</w:p>`;
+const COLS = [2851, 1123, 1584, 1440, 1354];
+function cell(text, w, o = {}){
+  return `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${o.span ? `<w:gridSpan w:val="${o.span}"/>` : ''}<w:vAlign w:val="${o.v || 'top'}"/></w:tcPr>${para(run(text, {b:true, sz:16, color:o.color}), {jc:o.jc || 'left', before: o.v ? 0 : 40})}</w:tc>`;
+}
+function docXml(){
+  const head = `<w:tr><w:trPr><w:trHeight w:val="390" w:hRule="atLeast"/></w:trPr>${['PRODUCTO','Medida','Cantidad','PRECIO UNIDAD','Precio Final'].map((t,i) => cell(t, COLS[i], {color:'2F6DB5', jc: i ? 'center' : 'left', v:'center'})).join('')}</w:tr>`;
+  const rows = S.items.map(it => `<w:tr><w:trPr><w:trHeight w:val="500" w:hRule="atLeast"/></w:trPr>${cell(it.n, COLS[0])}${cell(it.m, COLS[1])}${cell(fmtQty(it), COLS[2], {jc:'center'})}${cell(fmtUnit(it.p), COLS[3], {jc:'center'})}${cell(fmtMoney(lineTotal(it)), COLS[4], {jc:'center'})}</w:tr>`).join('');
+  const tot = S.showTotal ? `<w:tr><w:trPr><w:trHeight w:val="390" w:hRule="atLeast"/></w:trPr>${cell('TOTAL', COLS[0]+COLS[1]+COLS[2]+COLS[3], {span:4, jc:'right', v:'center'})}${cell(fmtMoney(total()), COLS[4], {jc:'center', v:'center'})}</w:tr>` : '';
+  const bd = s => `<w:${s} w:val="single" w:sz="6" w:space="0" w:color="000000"/>`;
+  const table = `<w:tbl><w:tblPr><w:tblW w:w="8352" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders>${['top','left','bottom','right','insideH','insideV'].map(bd).join('')}</w:tblBorders><w:tblCellMar><w:left w:w="100" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${COLS.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${head}${rows}${tot}</w:tbl>`;
+  const tab = '<w:tabs><w:tab w:val="left" w:pos="1250"/></w:tabs>';
+  const cond = [['Forma de entrega:', S.entrega], ['Forma de Pago:', S.pago], ['Disponibilidad:', S.disp], ['Validez de la oferta', S.validez]]
+    .map(([l, v], i) => para(run(l, {b:true, sz:15}) + '<w:r><w:rPr><w:sz w:val="15"/></w:rPr><w:tab/></w:r>' + run(v, {sz:15}), {tabs: tab, before: i ? 0 : 576})).join('');
+  const cx = 1737360, cy = Math.round(cx * firma.h / firma.w);
+  const sig = S.conFirma ? para(`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="2" name="Firma"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="2" name="firma"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdFirma"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`, {before: 40, after: 20}) : para('') + para('') + para('');
+  const sigInd = sig.replace('<w:pPr>', '<w:pPr><w:ind w:left="144"/>');
+  const body = [
+    para(run(fechaLarga()), {jc:'right'}),
+    para(run(S.trat), {before: 792}),
+    S.nombre ? para(run(S.nombre, {b:true})) : '',
+    S.cargo ? para(run(S.cargo)) : '',
+    para(run(S.empresa, {b:true})),
+    para(run('Presente') + run('.', {b:true})),
+    para(run('PROFORMA:', {b:true}) + run(' ' + String(S.num).padStart(6,'0') + '-' + year())),
+    para(run('De nuestras consideraciones.'), {before: 432}),
+    para(run(S.intro), {before: 605, after: 60}),
+    table,
+    cond,
+    para(run('Atentos saludos.', {b:true}), {before: 432}),
+    sigInd,
+    para(run('Ing. Jorge Velásquez T.', {b:true})),
+    para(run('Gerente Comercial', {b:true})),
+    para(run('MAGREB S.A.', {b:true}))
+  ].join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${body}<w:sectPr><w:headerReference w:type="default" r:id="rIdHdr"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="3096" w:right="1728" w:bottom="1944" w:left="2117" w:header="360" w:footer="360" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+}
+const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+const HEADER = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="7772400" cy="10058400"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="1" name="Membrete"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="membrete"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdBg"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="7772400" cy="10058400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p></w:hdr>`;
+const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="es-EC"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`;
+async function buildDocx(){
+  const z = new JSZip();
+  const ft = firma.type === 'png' ? 'png' : 'jpeg';
+  z.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`);
+  z.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`);
+  z.file('docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Proforma ${X(code())}</dc:title><dc:creator>MAGREB S.A.</dc:creator></cp:coreProperties>`);
+  z.file('word/document.xml', docXml());
+  z.file('word/styles.xml', STYLES);
+  z.file('word/header1.xml', HEADER);
+  z.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rIdHdr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rIdFirma" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/firma.${ft}"/></Relationships>`);
+  z.file('word/_rels/header1.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdBg" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/membrete.jpeg"/></Relationships>`);
+  z.file('word/media/membrete.jpeg', BG.split(',')[1], {base64:true});
+  z.file(`word/media/firma.${ft}`, firma.src.split(',')[1], {base64:true});
+  return z.generateAsync({type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+window.__buildDocx = buildDocx; window.__setState = s => { S = Object.assign(blank(), s); fillForm(); };
+
+/* ---------- confirm, register, download ---------- */
+const msg = (t, ok) => { const m = $('msg'); m.hidden = false; m.className = 'msg ' + (ok ? 'ok' : 'bad'); m.textContent = t; };
+$('gen').onclick = async () => {
+  if (!S.empresa.trim()) { msg('Escribe la compañía a la que va dirigida la cotización.'); $('empresa').focus(); return; }
+  if (!S.items.length) { msg('Agrega al menos un producto.'); return; }
+  const bad = S.items.findIndex(it => !String(it.n).trim() || pnum(it.p) <= 0 || pnum(it.q) <= 0);
+  if (bad >= 0) { msg(`Revisa la línea ${bad + 1}: necesita descripción, cantidad y precio mayores a cero.`); return; }
+  $('gen').disabled = true;
+  try {
+    const blob = await buildDocx();
+    const rec = JSON.parse(JSON.stringify(S)); rec.codigo = code(); rec.total = total(); rec.actualizado = new Date().toISOString(); rec.auto = false; S.auto = false;
+    let saved = false;
+    if (db) { try { await db.collection('cotizaciones').doc(code()).set(rec); saved = true; } catch (e) { msg('No se pudo registrar en el historial (' + (e.code || 'error') + '); igual se descarga el Word.'); } }
+    else { maxNum = Math.max(maxNum, S.num); try { localStorage.setItem('magreb-max', maxNum); } catch (e) {} saved = true; }
+    const name = `COT-${code()}-${S.empresa.trim().replace(/[^\wÁÉÍÓÚÑáéíóúñ -]/g,'').replace(/\s+/g,'_').slice(0,40)}.docx`;
+    let done = false;
+    if (downloads) { try { await downloads.save({filename: name, data: blob}); done = true; } catch (e) { msg(e.code === 'declined' ? 'Descarga cancelada. La cotización quedó registrada; puedes volver a descargarla.' : 'No se pudo descargar aquí (' + (e.code || 'error') + ').'); } }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); done = true; }
+    if (done) msg(`Proforma ${code()} ${saved ? 'registrada y ' : ''}descargada como ${name}. Para la siguiente, pulsa “Nueva cotización”.`, true);
+  } catch (e) { msg('Error al generar el Word: ' + (e.message || e)); }
+  $('gen').disabled = false;
+};
+$('nueva').onclick = () => { const keep = {ciudad: S.ciudad, entrega: S.entrega, pago: S.pago, disp: S.disp, validez: S.validez}; S = Object.assign(blank(), keep, {num: Math.max(maxNum + 1, START)}); $('msg').hidden = true; fillForm(); window.scrollTo({top:0, behavior:'smooth'}); };
+
+/* ---------- history ---------- */
+function renderHist(){
+  const box = $('histBox');
+  if (!db) { box.innerHTML = '<p class="small">El registro compartido no está disponible en esta vista; el contador se guarda solo en este navegador.</p>'; return; }
+  if (!hist.length) { box.innerHTML = '<p class="small">Aún no hay cotizaciones emitidas. La primera será la N.º 2026-002290.</p>'; return; }
+  box.innerHTML = `<div class="scroll"><table class="hist"><thead><tr><th>N.º</th><th>Compañía</th><th>Fecha</th><th style="text-align:right">Total</th><th></th></tr></thead><tbody>${hist.map((h,i) => `<tr><td class="n">${esc(h.codigo)}</td><td>${esc(h.empresa)}${h.nombre ? '<br><span class="small">' + esc(h.nombre) + '</span>' : ''}</td><td>${esc(h.fecha)}</td><td class="r">${esc(fmtMoney(+h.total || 0))}</td><td style="white-space:nowrap"><button data-o="${i}">Abrir</button> <button data-d="${i}">Duplicar</button></td></tr>`).join('')}</tbody></table></div>`;
+  box.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { S = Object.assign(blank(), hist[+b.dataset.o], {auto:false}); $('msg').hidden = true; fillForm(); window.scrollTo({top:0, behavior:'smooth'}); });
+  box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { const h = hist[+b.dataset.d]; S = Object.assign(blank(), h, {num: Math.max(maxNum + 1, START), fecha: today()}); $('msg').hidden = true; fillForm(); window.scrollTo({top:0, behavior:'smooth'}); });
+}
+
+/* ---------- draft (this browser only) ---------- */
+function saveDraft(){ try { localStorage.setItem('magreb-draft', JSON.stringify(S)); } catch (e) {} }
+try { const d = JSON.parse(localStorage.getItem('magreb-draft') || 'null'); if (d && d.items) S = Object.assign(blank(), d); const m = +localStorage.getItem('magreb-max'); if (m) maxNum = Math.max(maxNum, m); } catch (e) {}
+fillForm();
+
+/* ---------- capabilities ---------- */
+(async () => {
+  const c = window.claude;
+  if (!c?.use) { renderHist(); return; }
+  c.use('downloads').then(d => downloads = d).catch(() => {});
+  db = await c.use('db').catch(() => null);
+  if (!db) { renderHist(); return; }
+  const t = setTimeout(() => { if (!hist.length) $('histBox').innerHTML = '<p class="small">El registro tarda en responder; puedes seguir trabajando.</p>'; }, 10000);
+  db.collection('cotizaciones').orderBy('num', 'desc').limit(200).onSnapshot(snap => {
+    clearTimeout(t);
+    hist = snap.docs.map(d => d.data()).filter(Boolean);
+    const top = hist.reduce((a, h) => Math.max(a, +h.num || 0), START - 1);
+    maxNum = Math.max(top, START - 1);
+    if (S.auto && S.num !== maxNum + 1) { S.num = maxNum + 1; $('num').value = String(S.num).padStart(6,'0'); render(); }
+    renderHist();
+  }, () => { clearTimeout(t); $('histBox').innerHTML = '<p class="small">No se pudo leer el registro. Recarga la página para reintentar.</p>'; });
+})();
+}
+</script>
