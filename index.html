@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tatave Gastos</title>
+<meta name="description" content="Registra tus gastos del día por voz y detecta tus gastos hormiga.">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<style>
+:root{
+  --bg:#f5f7f6; --card:#ffffff; --text:#14201d; --muted:#5d6b67; --line:#e2e8e5;
+  --accent:#0f766e; --accent-soft:#d5f0ec; --danger:#c2410c; --danger-soft:#fde7dc;
+  --good:#15803d; --ant:#b45309; --ant-soft:#fdf0d5; --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d1412; --card:#16201d; --text:#e7efec; --muted:#93a39e; --line:#26332f;
+    --accent:#2dd4bf; --accent-soft:#123a35; --danger:#fb923c; --danger-soft:#3a2216;
+    --good:#4ade80; --ant:#fbbf24; --ant-soft:#3a2e12; --shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+main{max-width:640px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 24px}
+h1{font-size:15px;font-weight:600;color:var(--muted);margin:4px 0 2px;text-transform:capitalize}
+h2{font-size:17px;margin:22px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.total{font-size:44px;font-weight:750;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.pill.ant{background:var(--ant-soft);color:var(--ant)}
+.pill.bad{background:var(--danger-soft);color:var(--danger)}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+.bar.over>i{background:var(--danger)}
+
+.capture{margin-top:14px}
+.capture .row{gap:8px}
+.mic{flex:none;width:64px;height:64px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(15,118,110,.35)}
+.mic svg{width:28px;height:28px}
+.mic.listening{background:var(--danger);animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(194,65,12,.5)}70%{box-shadow:0 0 0 16px rgba(194,65,12,0)}100%{box-shadow:0 0 0 0 rgba(194,65,12,0)}}
+input,select,button{font:inherit;color:inherit}
+.field{flex:1;min-width:0;height:52px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);outline:none}
+.field:focus{border-color:var(--accent)}
+.btn{height:52px;padding:0 18px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-weight:650;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line)}
+.btn.danger{background:var(--danger-soft);color:var(--danger)}
+.btn.full{width:100%}
+.hint{margin:8px 2px 0;font-size:13px;color:var(--muted);min-height:18px}
+.hint b{color:var(--text)}
+
+.list{list-style:none;margin:0;padding:0}
+.item{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}
+.ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--bg)}
+.item .info{flex:1;min-width:0}
+.item .desc{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.empty{text-align:center;padding:26px 10px;color:var(--muted)}
+
+.day-head{display:flex;justify-content:space-between;font-weight:650;padding:14px 4px 4px;font-size:14px;color:var(--muted);text-transform:capitalize}
+.cat-row{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:8px 0}
+.cat-row .bar{margin-top:4px;height:6px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat .v{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums}
+.chart{display:flex;align-items:flex-end;gap:2px;height:150px;position:relative;margin-top:8px;border-bottom:1px solid var(--line)}
+.chart .c{flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;cursor:pointer}
+.chart .c i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--good);min-height:2px}
+.chart .c.over i{background:var(--danger)}
+.chart .c.none i{background:var(--line)}
+.chart .c.sel i{outline:2px solid var(--text)}
+.chart .ln{position:absolute;left:0;right:0;border-top:2px dashed var(--muted);pointer-events:none}
+.chart .ln.inc{border-top-color:var(--accent)}
+.chart .ln span{position:absolute;right:0;top:-18px;font-size:11px;font-weight:600;background:var(--card);padding:0 3px;color:var(--muted)}
+.chart .ln.inc span{color:var(--accent)}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.dtab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.dtab th{font-size:12px;color:var(--muted);font-weight:600;text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}
+.dtab th:first-child,.dtab td:first-child{text-align:left}
+.dtab td{text-align:right;padding:9px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dtab tr.d{cursor:pointer}
+.dtab td.pos{color:var(--good);font-weight:650}.dtab td.neg{color:var(--danger);font-weight:650}
+.dtab tr.x td{padding:0 0 6px;white-space:normal}
+.dtab tr.tot td{font-weight:750;border-bottom:0}
+.dname{text-transform:capitalize}
+.big-ant{font-size:30px;font-weight:800;color:var(--ant)}
+
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:8px;border-radius:9px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text)}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs .in{display:flex;max-width:640px;width:100%}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 0 12px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer}
+nav.tabs button span{font-size:21px;line-height:1.1}
+nav.tabs button.on{color:var(--accent)}
+.view{display:none}.view.on{display:block}
+
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.sheet-bg.on{display:flex}
+.sheet{background:var(--card);width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media (min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:20px}}
+label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:12px 0 6px}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cats button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 11px;font-size:14px;cursor:pointer}
+.cats button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:650}
+
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:11px 14px;border-radius:12px;display:flex;gap:14px;align-items:center;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:calc(100% - 32px);font-size:14px}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer;filter:brightness(1.4)}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set-row:last-child{border-bottom:0}
+.set-row input{width:120px;height:42px;text-align:right}
+.tip{border-left:3px solid var(--ant);padding:8px 12px;background:var(--ant-soft);border-radius:8px;margin-top:10px;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+
+<!-- HOY -->
+<section class="view on" id="v-hoy">
+  <h1 id="today-label"></h1>
+  <div class="card">
+    <div class="muted small">Gastado hoy</div>
+    <div class="total" id="today-total">$0.00</div>
+    <div id="budget-box"></div>
+    <div class="row small muted" style="margin-top:8px;gap:14px">
+      <span id="today-count">0 gastos</span>
+      <span id="today-ant"></span>
+    </div>
+  </div>
+
+  <div class="capture">
+    <form class="row" id="quick-form" autocomplete="off">
+      <button type="button" class="mic" id="mic" aria-label="Dictar gasto por voz">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <input class="field" id="quick" placeholder="Ej: café 3.50 y taxi 12" enterkeyhint="done">
+      <button class="btn" type="submit" aria-label="Agregar">+</button>
+    </form>
+    <p class="hint" id="hint">Toca el micrófono y di: <b>“gasté 4 dólares en café”</b></p>
+  </div>
+
+  <h2>Hoy</h2>
+  <div class="card" style="padding:4px 12px"><ul class="list" id="today-list"></ul></div>
+</section>
+
+<!-- HISTORIAL -->
+<section class="view" id="v-hist">
+  <h1>Tus últimos días</h1>
+  <div class="seg" id="range-seg">
+    <button data-r="7">7 días</button><button data-r="30" class="on">30 días</button><button data-r="90">90 días</button>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="muted small" id="h-plabel">Profit de los últimos 30 días</div>
+    <div class="total" id="h-profit">$0,00</div>
+    <div class="small muted" id="h-psub"></div>
+  </div>
+  <div class="stat-grid" style="margin-top:10px">
+    <div class="card stat"><div class="muted small">Ingresos</div><div class="v" id="h-inc">$0</div></div>
+    <div class="card stat"><div class="muted small">Gastado</div><div class="v" id="h-total">$0</div></div>
+    <div class="card stat"><div class="muted small">Presupuesto de gastos</div><div class="v" id="h-bud">$0</div></div>
+    <div class="card stat"><div class="muted small">Promedio diario</div><div class="v" id="h-avg">$0</div></div>
+  </div>
+  <h2>Gasto de cada día</h2>
+  <div class="card">
+    <div class="small muted" id="h-ok"></div>
+    <div class="chart" id="h-chart"></div>
+    <div class="axis" id="h-axis"></div>
+    <div class="legend"><span><i style="background:var(--good)"></i>Dentro del presupuesto</span><span><i style="background:var(--danger)"></i>Te pasaste</span><span><i style="border-top:2px dashed var(--muted);height:0;width:14px"></i>Presupuesto</span><span><i style="border-top:2px dashed var(--accent);height:0;width:14px"></i>Ingreso diario</span></div>
+  </div>
+  <h2>Día por día</h2>
+  <div class="card" style="padding:6px 10px;overflow-x:auto">
+    <table class="dtab"><thead><tr><th>Día</th><th>Gastado</th><th>vs presup.</th><th>Profit</th></tr></thead><tbody id="h-days"></tbody></table>
+    <p class="small muted" style="margin:8px 2px">Toca un día para ver sus gastos. Profit = ingreso del día − lo gastado.</p>
+  </div>
+  <h2>Por categoría</h2>
+  <div class="card" id="h-cats"></div>
+</section>
+
+<!-- HORMIGA -->
+<section class="view" id="v-ant">
+  <h1>Gastos hormiga 🐜</h1>
+  <div class="card">
+    <div class="muted small">En los últimos 30 días se fueron en gastos pequeños</div>
+    <div class="big-ant" id="a-total">$0</div>
+    <div class="small muted" id="a-sub"></div>
+    <div class="tip" id="a-proj"></div>
+  </div>
+  <h2>Los que más se repiten</h2>
+  <div class="card" style="padding:4px 12px"><ul class="list" id="a-top"></ul></div>
+  <p class="small muted" style="margin-top:14px">Se considera “hormiga” todo gasto de <b id="a-th"></b> o menos, o de categorías como café, antojos, delivery y suscripciones. Puedes cambiar el monto en Ajustes.</p>
+</section>
+
+<!-- AJUSTES -->
+<section class="view" id="v-set">
+  <h1>Ajustes</h1>
+  <div class="card">
+    <div class="set-row"><div><b>Moneda</b><div class="small muted">Símbolo que se muestra</div></div><input class="field" id="s-cur" maxlength="4"></div>
+    <div class="set-row"><div><b>Ingreso mensual</b><div class="small muted">Lo que esperas ganar al mes (sueldo, ventas…). Se reparte por día para calcular tu profit diario.</div></div><input class="field" id="s-inc" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="set-row"><div><b>Presupuesto diario</b><div class="small muted">Lo que te permites gastar al día. Lo que no gastas es tu ahorro (“profit”) del día. 0 = sin límite.</div></div><input class="field" id="s-bud" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="set-row"><div><b>Monto hormiga</b><div class="small muted">Gastos iguales o menores a esto cuentan como hormiga</div></div><input class="field" id="s-ant" type="number" inputmode="decimal" min="0" step="any"></div>
+  </div>
+  <h2>Tus datos</h2>
+  <div class="card">
+    <p class="small muted" style="margin-top:0">Tus gastos se guardan sólo en este dispositivo. Exporta una copia para pasarla a otro dispositivo o abrirla en Excel.</p>
+    <div style="display:grid;gap:8px">
+      <button class="btn ghost full" id="exp-csv">Exportar a Excel (CSV)</button>
+      <button class="btn ghost full" id="exp-json">Guardar copia de seguridad</button>
+      <button class="btn ghost full" id="imp-json">Restaurar copia de seguridad</button>
+      <input type="file" id="imp-file" accept="application/json,.json" hidden>
+      <button class="btn danger full" id="wipe">Borrar todos los gastos</button>
+    </div>
+  </div>
+  <h2>Instalar como app</h2>
+  <div class="card small">
+    <p style="margin-top:0"><b>iPhone / iPad (Safari):</b> botón Compartir → “Agregar a pantalla de inicio”.</p>
+    <p><b>Android (Chrome):</b> menú ⋮ → “Instalar app” o “Agregar a pantalla principal”.</p>
+    <p style="margin-bottom:0"><b>Computadora (Chrome/Edge):</b> icono de instalar en la barra de direcciones.</p>
+  </div>
+</section>
+</main>
+
+<nav class="tabs"><div class="in">
+  <button data-v="hoy" class="on"><span>🏠</span>Hoy</button>
+  <button data-v="hist"><span>📅</span>30 días</button>
+  <button data-v="ant"><span>🐜</span>Hormiga</button>
+  <button data-v="set"><span>⚙️</span>Ajustes</button>
+</div></nav>
+
+<div class="sheet-bg" id="sheet-bg">
+  <form class="sheet" id="edit-form" autocomplete="off">
+    <div class="row between"><b style="font-size:18px" id="edit-title">Editar gasto</b><button type="button" class="btn ghost" style="height:38px" id="edit-close">Cerrar</button></div>
+    <label class="lbl" for="e-amt">Monto</label>
+    <input class="field" style="width:100%" id="e-amt" type="number" inputmode="decimal" step="any" min="0" required>
+    <label class="lbl" for="e-desc">Descripción</label>
+    <input class="field" style="width:100%" id="e-desc" required>
+    <label class="lbl">Categoría</label>
+    <div class="cats" id="e-cats"></div>
+    <label class="lbl" for="e-date">Fecha y hora</label>
+    <input class="field" style="width:100%" id="e-date" type="datetime-local" required>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:18px">
+      <button type="button" class="btn danger" id="e-del">Eliminar</button>
+      <button class="btn">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-btn">Deshacer</button></div>
+
+<script>
+'use strict';
+/* ---------- Datos ---------- */
+const KEY = 'tatave.gastos.v1';
+const CATS = [
+  {id:'comida',  name:'Comida',        ico:'🍽️', kw:['almuerzo','comida','cena','desayuno','restaurante','menu','menú','pollo','pizza','hamburguesa','sushi','tacos','mercado','supermercado','super','víveres','viveres','pan','panaderia','panadería','frutas','verduras','leche','huevos','carne','arroz','comida rapida']},
+  {id:'cafe',    name:'Café y antojos',ico:'☕', ant:true, kw:['cafe','café','cafecito','starbucks','té','te','dulce','dulces','chocolate','galleta','galletas','snack','snacks','chicle','helado','postre','antojo','pastel','dona','donas','refresco','gaseosa','soda','coca','agua','jugo','golosina','golosinas','papas','chips','cerveza','vino','trago']},
+  {id:'delivery',name:'Delivery',      ico:'🛵', ant:true, kw:['delivery','uber eats','rappi','didi food','pedidos ya','pedidosya','glovo','domicilio','a domicilio']},
+  {id:'transp',  name:'Transporte',    ico:'🚕', kw:['taxi','uber','didi','cabify','bus','autobus','autobús','metro','gasolina','combustible','nafta','estacionamiento','parqueo','parking','peaje','pasaje','tren','transporte']},
+  {id:'compras', name:'Compras',       ico:'🛍️', kw:['ropa','zapatos','camisa','tienda','amazon','compra','compras','regalo','farmacia','shampoo','jabón','jabon','cosmetico','cosmético']},
+  {id:'ocio',    name:'Entretenimiento',ico:'🎬', kw:['cine','pelicula','película','juego','videojuego','concierto','bar','fiesta','salida','boliche','teatro']},
+  {id:'subs',    name:'Suscripciones', ico:'📱', ant:true, kw:['netflix','spotify','disney','hbo','max','prime','youtube','suscripcion','suscripción','app','icloud','apple music','chatgpt']},
+  {id:'serv',    name:'Servicios',     ico:'💡', kw:['luz','agua potable','internet','teléfono','telefono','celular','recarga','renta','alquiler','arriendo','gas','cable','seguro']},
+  {id:'salud',   name:'Salud',         ico:'💊', kw:['medicina','medicinas','doctor','médico','medico','consulta','dentista','gimnasio','gym','pastillas']},
+  {id:'otros',   name:'Otros',         ico:'📦', kw:[]}
+];
+const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
+
+function load(){
+  try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && Array.isArray(d.expenses)) return d; }catch(e){}
+  return {expenses:[], settings:{currency:'$', budget:0, antMax:5, income:0}, days:{}};
+}
+let db = load(); db.days ||= {};
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('No se pudo guardar en este dispositivo'); } }
+const S = () => db.settings;
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const fmt = n => S().currency + (Math.round(n*100)/100).toLocaleString('es', {minimumFractionDigits:2, maximumFractionDigits:2, useGrouping:'always'});
+const dayKey = ts => { const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const todayKey = () => dayKey(Date.now());
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const strip = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const isAnt = e => (CAT[e.cat]&&CAT[e.cat].ant) || e.amount <= (+S().antMax||0);
+const timeStr = ts => new Date(ts).toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});
+
+/* ---------- Interpretar lo que dices ---------- */
+const UNITS = {cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintiuna:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,doscientas:200,trescientos:300,trescientas:300,cuatrocientos:400,cuatrocientas:400,quinientos:500,quinientas:500,seiscientos:600,seiscientas:600,setecientos:700,setecientas:700,ochocientos:800,ochocientas:800,novecientos:900,novecientas:900};
+
+// Convierte números dichos en palabras ("treinta y cinco con cincuenta") a dígitos.
+function wordsToDigits(text){
+  const orig = text.split(/\s+/);
+  const toks = orig.map(strip);
+  const out = []; let i = 0;
+  const isNumTok = t => t in UNITS || t==='mil' || t==='medio' || /^\d+([.,]\d+)?$/.test(t);
+  while(i < toks.length){
+    if(!(toks[i] in UNITS) && toks[i]!=='mil'){ out.push(orig[i]); i++; continue; }
+    // "un"/"una" solos ("un café") no son número
+    if((toks[i]==='un'||toks[i]==='una') && !(toks[i+1] in UNITS) && toks[i+1]!=='mil'){ out.push(orig[i]); i++; continue; }
+    let total=0, cur=0, j=i;
+    while(j < toks.length){
+      const t = toks[j];
+      if(t in UNITS){ cur += UNITS[t]; j++; }
+      else if(t==='mil'){ total += (cur||1)*1000; cur=0; j++; }
+      else if(t==='y' && toks[j+1] in UNITS && cur>=20 && cur%10===0 && UNITS[toks[j+1]]<10){ j++; }
+      else break;
+    }
+    let num = total+cur;
+    // decimales: "con cincuenta", "y medio"
+    if((toks[j]==='con'||toks[j]==='punto'||toks[j]==='coma') && j+1<toks.length){
+      let k=j+1, dec=0, got=false;
+      while(k<toks.length && (toks[k] in UNITS || (toks[k]==='y' && toks[k+1] in UNITS))){ if(toks[k]!=='y'){dec+=UNITS[toks[k]];got=true;} k++; }
+      if(!got && /^\d+$/.test(toks[k]||'')){ dec=+toks[k]; got=true; k++; }
+      if(got){ num += dec/(dec>=10?100:10); j=k; }
+    } else if(toks[j]==='y' && toks[j+1]==='medio'){ num+=0.5; j+=2; }
+    out.push(String(num)); i=j;
+    void isNumTok;
+  }
+  return out.join(' ');
+}
+
+// "3,50" -> 3.5 ; "15.000" -> 15000 ; "1,250.75" -> 1250.75
+function parseNum(s){
+  s = s.replace(/\s/g,'');
+  if(/^\d{1,3}([.,]\d{3})+$/.test(s) && !/^\d+[.,]\d{3}[.,]\d{1,2}$/.test(s)) return +s.replace(/[.,]/g,'');
+  const m = s.match(/^(\d[\d.,]*?)[.,](\d{1,2})$/);
+  if(m) return +(m[1].replace(/[.,]/g,'') + '.' + m[2]);
+  return +s.replace(/[.,]/g,'');
+}
+
+const FILLER = new Set('gaste gastado gastamos pague pagado pagamos compre compramos me costo costo costaron por en de del el la los las un una unos unas para con y al a mi hoy que fue fueron dolares dolar pesos peso euros euro soles sol bolivares quetzales colones lempiras reales mxn usd eur cop ars clp pen centavos centimos lucas pavos bucks'.split(' '));
+
+function guessCat(desc){
+  const d = ' '+strip(desc)+' ';
+  for(const c of CATS){ for(const k of c.kw){ if(d.includes(' '+strip(k)+' ') || d.includes(' '+strip(k)+'s ')) return c.id; } }
+  return 'otros';
+}
+
+function parseOne(seg){
+  const nums = [...seg.matchAll(/\d[\d.,]*\d|\d/g)];
+  if(!nums.length) return null;
+  const m = nums[0];
+  const amount = parseNum(m[0]);
+  if(!(amount>0)) return null;
+  let rest = (seg.slice(0,m.index)+' '+seg.slice(m.index+m[0].length)).replace(/[$€£¢]/g,' ');
+  const words = rest.split(/[\s.,;:!¿?¡]+/).filter(w=>w && !FILLER.has(strip(w)));
+  let desc = words.join(' ').trim();
+  if(!desc) desc = 'Gasto';
+  desc = desc.charAt(0).toUpperCase()+desc.slice(1);
+  return {amount, desc, cat:guessCat(desc)};
+}
+
+function parseInput(text){
+  const t = wordsToDigits(text.trim());
+  // separar varios gastos: "café 3 y taxi 10", "pan 2, leche 3"
+  const parts = t.split(/\s*(?:(?<!\d),|,(?!\d)|;|\by\b|\be\b|\bmas\b|\bademas\b|\btambien\b)\s*(?=\D*\d)/).filter(Boolean);
+  const merged = [];
+  for(const p of parts){ if(/\d/.test(p) || !merged.length) merged.push(p); else merged[merged.length-1]+=' '+p; }
+  // segmento sin número al inicio se une al siguiente
+  const res = [];
+  let carry = '';
+  for(const p of merged){ if(!/\d/.test(p)){ carry += ' '+p; continue; } const r = parseOne(carry+' '+p); carry=''; if(r) res.push(r); }
+  return res;
+}
+
+/* ---------- Altas, bajas, cambios ---------- */
+let lastAdded = null;
+function addExpenses(list){
+  const now = Date.now();
+  const added = list.map((x,i)=>({id:uid(), amount:x.amount, desc:x.desc, cat:x.cat, ts:now+i}));
+  db.expenses.push(...added); save(); render();
+  lastAdded = {type:'add', ids:added.map(a=>a.id)};
+  const txt = added.map(a=>`${a.desc} ${fmt(a.amount)}`).join(' · ');
+  toast('Agregado: '+txt, true);
+}
+function undo(){
+  if(!lastAdded) return;
+  if(lastAdded.type==='add') db.expenses = db.expenses.filter(e=>!lastAdded.ids.includes(e.id));
+  if(lastAdded.type==='del') db.expenses.push(lastAdded.item);
+  lastAdded = null; save(); render(); hideToast();
+}
+
+$('#quick-form').addEventListener('submit', ev=>{
+  ev.preventDefault();
+  const v = $('#quick').value; if(!v.trim()) return;
+  const list = parseInput(v);
+  if(!list.length){ setHint('No encontré un monto. Prueba: <b>“almuerzo 12.50”</b>'); return; }
+  $('#quick').value=''; setHint('Toca un gasto para cambiar su categoría o corregirlo.');
+  addExpenses(list);
+});
+
+/* ---------- Voz ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+function setHint(h){ $('#hint').innerHTML = h; }
+$('#mic').addEventListener('click', ()=>{
+  if(!SR){
+    $('#quick').focus();
+    setHint('Tu navegador no permite dictado directo aquí. Usa el <b>micrófono del teclado</b> 🎤 y luego toca +.');
+    return;
+  }
+  if(listening){ rec && rec.stop(); return; }
+  rec = new SR(); rec.lang = navigator.language && navigator.language.startsWith('es') ? navigator.language : 'es-ES';
+  rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+  let finalText = '';
+  rec.onstart = ()=>{ listening=true; $('#mic').classList.add('listening'); setHint('Escuchando… di el gasto y el monto'); };
+  rec.onresult = e=>{
+    let interim=''; finalText='';
+    for(const r of e.results){ if(r.isFinal) finalText += r[0].transcript; else interim += r[0].transcript; }
+    $('#quick').value = finalText || interim;
+  };
+  rec.onerror = e=>{
+    const msg = e.error==='not-allowed' || e.error==='service-not-allowed' ? 'Permite el acceso al micrófono, o usa el micrófono del teclado 🎤.' : e.error==='no-speech' ? 'No te escuché. Intenta de nuevo.' : 'Error de voz: '+e.error;
+    setHint(msg);
+  };
+  rec.onend = ()=>{
+    listening=false; $('#mic').classList.remove('listening');
+    const v = $('#quick').value.trim();
+    if(v){ const list = parseInput(v); if(list.length){ $('#quick').value=''; addExpenses(list); setHint('Escuché: <b>“'+esc(v)+'”</b>'); } else setHint('Escuché “'+esc(v)+'” pero no encontré un monto.'); }
+  };
+  try{ rec.start(); }catch(e){ setHint('No se pudo iniciar el micrófono.'); }
+});
+
+/* ---------- Render ---------- */
+function itemHTML(e, showDate){
+  const c = CAT[e.cat]||CAT.otros;
+  const when = showDate ? new Date(e.ts).toLocaleDateString('es',{day:'numeric',month:'short'})+' · '+timeStr(e.ts) : timeStr(e.ts);
+  return `<li class="item" data-id="${e.id}"><div class="ico">${c.ico}</div><div class="info"><div class="desc">${esc(e.desc)}</div><div class="small muted">${c.name} · ${when} ${isAnt(e)?'<span class="pill ant">🐜 hormiga</span>':''}</div></div><div class="amt">${fmt(e.amount)}</div></li>`;
+}
+const sum = arr => arr.reduce((a,e)=>a+e.amount,0);
+
+/* Cada día guarda el presupuesto e ingreso que tenía, para que cambiar Ajustes no altere días pasados */
+const daysInMonth = k => { const [y,m]=k.split('-').map(Number); return new Date(y,m,0).getDate(); };
+function plan(k){
+  const d = db.days[k]; if(d) return d;
+  return {budget:+S().budget||0, income:(+S().income||0)/daysInMonth(k)};
+}
+function snap(force){
+  const k = todayKey();
+  const cur = {budget:+S().budget||0, income:(+S().income||0)/daysInMonth(k)};
+  const old = db.days[k];
+  if(force || !old || old.budget!==cur.budget || old.income!==cur.income){ db.days[k]=cur; save(); }
+}
+function renderToday(){
+  $('#today-label').textContent = new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
+  const tk = todayKey();
+  const list = db.expenses.filter(e=>dayKey(e.ts)===tk).sort((a,b)=>b.ts-a.ts);
+  const total = sum(list), ant = sum(list.filter(isAnt));
+  $('#today-total').textContent = fmt(total);
+  $('#today-count').textContent = list.length+(list.length===1?' gasto':' gastos');
+  $('#today-ant').innerHTML = ant ? `<span class="pill ant">🐜 ${fmt(ant)} hormiga</span>` : '';
+  const b = +S().budget||0;
+  if(b>0){
+    const left = b-total, pct = Math.min(100, total/b*100);
+    $('#budget-box').innerHTML = `<div class="row between small" style="margin-top:6px"><span class="muted">Presupuesto ${fmt(b)}</span><b style="color:${left>=0?'var(--good)':'var(--danger)'}">${left>=0?'Te quedan '+fmt(left):'Te pasaste '+fmt(-left)}</b></div><div class="bar ${left<0?'over':''}"><i style="width:${pct}%"></i></div>`;
+  } else $('#budget-box').innerHTML = `<div class="small muted" style="margin-top:4px">Define un presupuesto diario en Ajustes para ver cuánto ahorras.</div>`;
+  const inc = plan(tk).income;
+  if(inc>0){ const pr = inc-total; $('#budget-box').innerHTML += `<div class="row between small" style="margin-top:8px"><span class="muted">Ingreso del día ${fmt(inc)}</span><b style="color:${pr>=0?'var(--good)':'var(--danger)'}">Profit ${pr<0?'−':''}${fmt(Math.abs(pr))}</b></div>`; }
+  $('#today-list').innerHTML = list.length ? list.map(e=>itemHTML(e)).join('') : `<li class="empty">Aún no hay gastos hoy.<br>Toca el micrófono para empezar.</li>`;
+}
+
+let range = '30', openDay = null;
+function renderHist(){
+  const n = +range;
+  const keys = [];
+  for(let i=n-1;i>=0;i--){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-i); keys.push(dayKey(d.getTime())); }
+  const byDay = {}; db.expenses.forEach(e=>{ const k=dayKey(e.ts); (byDay[k] ||= []).push(e); });
+  const rows = keys.map(k=>{ const p=plan(k), arr=(byDay[k]||[]).sort((a,b)=>b.ts-a.ts), t=sum(arr); return {k, arr, t, b:p.budget, inc:p.income}; });
+  const list = rows.flatMap(r=>r.arr);
+  const T = sum(list), B = rows.reduce((a,r)=>a+r.b,0), I = rows.reduce((a,r)=>a+r.inc,0), P = I-T;
+  $('#h-plabel').textContent = `Profit de los últimos ${n} días`;
+  $('#h-profit').textContent = (P<0?'−':'')+fmt(Math.abs(P));
+  $('#h-profit').style.color = I>0 ? (P>=0?'var(--good)':'var(--danger)') : '';
+  $('#h-psub').innerHTML = I>0 ? `Ingresaste ${fmt(I)} y gastaste ${fmt(T)}: ${P>=0?'te quedó el '+Math.round(P/I*100)+'% de tus ingresos':'gastaste más de lo que ingresaste'}.` : 'Pon tu <b>ingreso mensual</b> en Ajustes para ver tu profit.';
+  $('#h-inc').textContent = fmt(I);
+  $('#h-total').textContent = fmt(T);
+  $('#h-bud').textContent = B ? fmt(B) : '—';
+  $('#h-avg').textContent = fmt(T/n);
+  const withB = rows.filter(r=>r.b>0), ok = withB.filter(r=>r.t<=r.b).length;
+  $('#h-ok').innerHTML = withB.length ? `Te mantuviste dentro del presupuesto <b>${ok} de ${withB.length}</b> días. ${B>=T?'En total te sobraron '+fmt(B-T)+'.':'En total te pasaste '+fmt(T-B)+'.'}` : 'Pon un presupuesto diario en Ajustes para compararlo con lo que gastas.';
+  // gráfica
+  const top = Math.max(1, ...rows.map(r=>Math.max(r.t, r.b, r.inc)))*1.12;
+  const lastB = rows[rows.length-1].b, lastI = rows[rows.length-1].inc;
+  $('#h-chart').innerHTML = rows.map(r=>`<div class="c ${!r.t?'none':r.b&&r.t>r.b?'over':''} ${openDay===r.k?'sel':''}" data-k="${r.k}" title="${r.k}: ${fmt(r.t)}"><i style="height:${r.t/top*100}%"></i></div>`).join('')
+    + (lastB?`<div class="ln" style="bottom:${lastB/top*100}%"><span>${fmt(lastB)}</span></div>`:'')
+    + (lastI?`<div class="ln inc" style="bottom:${lastI/top*100}%"><span>${fmt(lastI)}</span></div>`:'');
+  const lbl = k => new Date(k+'T12:00:00').toLocaleDateString('es',{day:'numeric',month:'short'});
+  $('#h-axis').innerHTML = `<span>${lbl(keys[0])}</span><span>${lbl(keys[Math.floor(keys.length/2)])}</span><span>Hoy</span>`;
+  // tabla
+  const signed = (v)=> (v<0?'−':'+')+fmt(Math.abs(v));
+  $('#h-days').innerHTML = rows.slice().reverse().map(r=>{
+    const d = new Date(r.k+'T12:00:00');
+    const name = r.k===todayKey() ? 'Hoy' : d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
+    const vb = r.b ? r.b-r.t : null, pr = r.inc ? r.inc-r.t : null;
+    let h = `<tr class="d" data-k="${r.k}"><td class="dname">${name}${r.arr.length?` <span class="small muted">(${r.arr.length})</span>`:''}</td><td>${r.t?fmt(r.t):'<span class="muted">—</span>'}</td><td class="${vb===null?'':vb>=0?'pos':'neg'}">${vb===null?'—':signed(vb)}</td><td class="${pr===null?'':pr>=0?'pos':'neg'}">${pr===null?'—':signed(pr)}</td></tr>`;
+    if(openDay===r.k) h += `<tr class="x"><td colspan="4">${r.arr.length?`<ul class="list">${r.arr.map(e=>itemHTML(e)).join('')}</ul>`:'<div class="empty" style="padding:10px">Sin gastos este día.</div>'}</td></tr>`;
+    return h;
+  }).join('') + `<tr class="tot"><td>Total</td><td>${fmt(T)}</td><td class="${B?B-T>=0?'pos':'neg':''}">${B?signed(B-T):'—'}</td><td class="${I?P>=0?'pos':'neg':''}">${I?signed(P):'—'}</td></tr>`;
+  // categorías
+  const byCat = {}; list.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amount);
+  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+  const max = cats.length?cats[0][1]:1;
+  $('#h-cats').innerHTML = cats.length ? cats.map(([id,v])=>{const c=CAT[id]||CAT.otros;return `<div class="cat-row"><div style="font-size:20px">${c.ico}</div><div><div class="row between small"><b>${c.name}</b><span class="muted">${Math.round(v/T*100)}%</span></div><div class="bar"><i style="width:${v/max*100}%"></i></div></div><b class="small" style="font-variant-numeric:tabular-nums">${fmt(v)}</b></div>`}).join('') : '<div class="empty">Sin gastos en este periodo.</div>';
+}
+function toggleDay(k){ openDay = openDay===k ? null : k; renderHist(); }
+$('#h-days').addEventListener('click',e=>{ const tr=e.target.closest('tr.d'); if(tr) toggleDay(tr.dataset.k); });
+$('#h-chart').addEventListener('click',e=>{ const c=e.target.closest('.c'); if(!c) return; toggleDay(c.dataset.k); const tr=document.querySelector(`#h-days tr[data-k="${c.dataset.k}"]`); if(tr&&openDay) tr.scrollIntoView({behavior:'smooth',block:'center'}); });
+
+function renderAnt(){
+  const start = Date.now()-30*864e5;
+  const recent = db.expenses.filter(e=>e.ts>=start);
+  const ants = recent.filter(isAnt);
+  const total = sum(ants), all = sum(recent);
+  const firstTs = recent.length ? Math.min(...recent.map(e=>e.ts)) : Date.now();
+  const days = Math.max(1, Math.min(30, Math.round((Date.now()-firstTs)/864e5)+1));
+  const perDay = total/days;
+  $('#a-th').textContent = fmt(+S().antMax||0);
+  $('#a-total').textContent = fmt(total);
+  $('#a-sub').textContent = ants.length ? `${ants.length} gastos · ${all?Math.round(total/all*100):0}% de todo lo que gastaste · ${fmt(perDay)} al día` : 'Aún no hay gastos hormiga registrados.';
+  $('#a-proj').innerHTML = ants.length ? `A este ritmo son <b>${fmt(perDay*30)}</b> al mes y <b>${fmt(perDay*365)}</b> al año. Si los recortas a la mitad, ahorras <b>${fmt(perDay*365/2)}</b> al año.` : 'Registra tus gastos unos días y aquí verás cuánto te cuestan al año los pequeños gastos.';
+  const g = {};
+  ants.forEach(e=>{ const k=strip(e.desc); (g[k] ||= {desc:e.desc,cat:e.cat,n:0,t:0}); g[k].n++; g[k].t+=e.amount; });
+  const top = Object.values(g).sort((a,b)=>b.t-a.t).slice(0,8);
+  $('#a-top').innerHTML = top.length ? top.map(x=>{const c=CAT[x.cat]||CAT.otros; const yr = x.t/days*365; return `<li class="item" style="cursor:default"><div class="ico">${c.ico}</div><div class="info"><div class="desc">${esc(x.desc)}</div><div class="small muted">${x.n} ${x.n===1?'vez':'veces'} · ~${fmt(yr)} al año</div></div><div class="amt">${fmt(x.t)}</div></li>`}).join('') : '<li class="empty">Sin datos todavía.</li>';
+}
+
+function render(){ snap(); renderToday(); renderHist(); renderAnt(); }
+
+/* ---------- Navegación ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on', v.id==='v-'+b.dataset.v));
+  render(); window.scrollTo(0,0);
+}));
+$('#range-seg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; range=b.dataset.r; $('#range-seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); renderHist(); });
+
+/* ---------- Editar ---------- */
+let editing=null, editCat='otros';
+$('#e-cats').innerHTML = CATS.map(c=>`<button type="button" data-c="${c.id}">${c.ico} ${c.name}</button>`).join('');
+$('#e-cats').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; editCat=b.dataset.c; paintCats(); });
+function paintCats(){ $('#e-cats').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===editCat)); }
+function toLocalInput(ts){ const d=new Date(ts); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+document.addEventListener('click',e=>{
+  const li = e.target.closest('.item[data-id]'); if(!li) return;
+  const x = db.expenses.find(z=>z.id===li.dataset.id); if(!x) return;
+  editing = x; editCat = x.cat;
+  $('#e-amt').value = x.amount; $('#e-desc').value = x.desc; $('#e-date').value = toLocalInput(x.ts);
+  paintCats(); $('#sheet-bg').classList.add('on');
+});
+const closeSheet = ()=>{ $('#sheet-bg').classList.remove('on'); editing=null; };
+$('#edit-close').onclick = closeSheet;
+$('#sheet-bg').addEventListener('click',e=>{ if(e.target.id==='sheet-bg') closeSheet(); });
+$('#edit-form').addEventListener('submit',e=>{
+  e.preventDefault(); if(!editing) return;
+  const a = parseFloat($('#e-amt').value); if(!(a>0)) return;
+  editing.amount=a; editing.desc=$('#e-desc').value.trim()||'Gasto'; editing.cat=editCat;
+  const t = new Date($('#e-date').value).getTime(); if(t) editing.ts=t;
+  save(); closeSheet(); render(); toast('Gasto actualizado');
+});
+$('#e-del').onclick = ()=>{
+  if(!editing) return;
+  db.expenses = db.expenses.filter(z=>z.id!==editing.id);
+  lastAdded = {type:'del', item:editing};
+  save(); closeSheet(); render(); toast('Gasto eliminado', true);
+};
+
+/* ---------- Ajustes ---------- */
+function loadSettings(){ $('#s-inc').value=S().income||''; $('#s-cur').value=S().currency; $('#s-bud').value=S().budget||''; $('#s-ant').value=S().antMax; }
+$('#s-cur').addEventListener('change',e=>{ S().currency = e.target.value.trim()||'$'; save(); render(); });
+$('#s-inc').addEventListener('change',e=>{ S().income = Math.max(0, parseFloat(e.target.value)||0); snap(true); save(); render(); });
+$('#s-bud').addEventListener('change',e=>{ S().budget = Math.max(0, parseFloat(e.target.value)||0); snap(true); save(); render(); });
+$('#s-ant').addEventListener('change',e=>{ S().antMax = Math.max(0, parseFloat(e.target.value)||0); save(); render(); });
+
+function download(name, text, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 500);
+}
+$('#exp-csv').onclick = ()=>{
+  const rows = [['Fecha','Hora','Descripción','Categoría','Monto','Hormiga']];
+  [...db.expenses].sort((a,b)=>a.ts-b.ts).forEach(e=>rows.push([dayKey(e.ts), timeStr(e.ts), e.desc, (CAT[e.cat]||CAT.otros).name, e.amount.toFixed(2), isAnt(e)?'Sí':'No']));
+  const csv = '﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  download('gastos-'+todayKey()+'.csv', csv, 'text/csv');
+};
+$('#exp-json').onclick = ()=> download('gastos-respaldo-'+todayKey()+'.json', JSON.stringify(db,null,1), 'application/json');
+$('#imp-json').onclick = ()=> $('#imp-file').click();
+$('#imp-file').addEventListener('change', async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(!Array.isArray(d.expenses)) throw 0;
+    const have = new Set(db.expenses.map(x=>x.id));
+    const nuevos = d.expenses.filter(x=>x && x.id && !have.has(x.id) && x.amount>0);
+    db.expenses.push(...nuevos); if(d.days) for(const k in d.days) db.days[k] ||= d.days[k]; save(); render(); toast(`Se agregaron ${nuevos.length} gastos`);
+  }catch(err){ toast('Ese archivo no es una copia válida'); }
+  e.target.value='';
+});
+$('#wipe').onclick = ()=>{ if(confirm('¿Borrar TODOS los gastos? Esto no se puede deshacer.')){ db.expenses=[]; save(); render(); toast('Todo borrado'); } };
+
+/* ---------- Toast ---------- */
+let tt;
+function toast(msg, canUndo){ $('#toast-msg').textContent=msg; $('#toast-btn').style.display=canUndo?'':'none'; $('#toast').classList.add('on'); clearTimeout(tt); tt=setTimeout(hideToast, 4500); }
+function hideToast(){ $('#toast').classList.remove('on'); }
+$('#toast-btn').onclick = undo;
+
+/* ---------- Inicio ---------- */
+loadSettings(); render();
+// refrescar al cambiar de día o volver a la app
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) render(); });
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__parse = parseInput; // para pruebas
+</script>
+</body>
+</html>
