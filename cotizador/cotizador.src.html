@@ -48,6 +48,9 @@ button:disabled{opacity:.55;cursor:default}
 .it input,.it select{padding:8px 8px}
 .it .tot{font-weight:700;font-size:18px;padding-top:28px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .it .del{padding:0;width:44px;margin-top:20px;font-size:22px;color:var(--err);background:transparent}
+.it .calc{grid-column:1/-1;font-size:14px;line-height:1.4;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-variant-numeric:tabular-nums}
+.it .calc b{color:var(--blue)}
+.it .calc.bad{border-color:var(--warn);background:var(--warnBg)}
 .ref{font-size:13px;color:var(--mute);margin-top:3px;white-space:nowrap}
 .ref.mod{color:var(--warn);font-weight:600}
 .ref button{min-height:0;padding:0;border:0;background:none;color:var(--blue);font-size:13px;text-decoration:underline}
@@ -198,11 +201,11 @@ const RAW = [
  ['Espuma Dura Duro',[['Cuello Dura Duro','35x50x04',0.085],['Cuello Dura Duro','35x50x05',0.098],['Protector de 4mm Dura Duro','50x55x04',0.126],['Protector Sombrilla Dura Duro','55x55x04',0.126],['Protector de Orito Dura Duro','30x30x05',0.06012],['Protector de Plato Laminado','76x76x04',2,'unidad'],['Protector de Plato Laminado','76x76x08',2.45,'unidad'],['Protector de Gaveta Pitahaya','35x55x04',0.75,'unidad']]],
  ['Espuma EcoPro',[['Cuello Ecopro','35x50x02',0.03],['Cuello Ecopro','35x50x05',0.06],['Protector de 4mm Ecopro','50x55x04',0.075],['Protector de 3mm Ecopro','50x50x03',0.045],['Protector de Plátano Ecopro','75x75x04',0.16851]]],
  ['Lámina espuma',[['Lámina 20x40x0.2 cm','20x40x02',0.015],['Lámina 26x43x0.2 cm','26x43x02',0.026],['Lámina 15x50x0.2 cm','15x50x02',0.015],['Lámina 30x50x0.2 cm','30x50x02',0.03413],['Lámina 32x50x0.2 cm','32x50x02',0.035],['Lámina 35x50x0.3 cm','35x50x03',0.05],['Lámina 37x58.5x0.3 cm','37x58,5x03',0.055],['Metros de malla para fruta','1000 metros',120,'unidad']]],
- ['Película (precio por kg)',[['Película Natural - Agrícola','',2.5,'kg'],['Película Polypride','',2.8,'kg'],['Película Polypride + Azufre','',2.85,'kg'],['Película Tecvan','',3.5,'kg'],['Película Tecvan + Azufre','',3.55,'kg']]],
+ ['Película (precio por kg)',[['Película Natural - Agrícola','',2.5,'pel'],['Película Polypride','',2.8,'pel'],['Película Polypride + Azufre','',2.85,'pel'],['Película Tecvan','',3.5,'pel'],['Película Tecvan + Azufre','',3.55,'pel']]],
  ['Otros',[['Cabo Fortex','1H25',18,'unidad'],['Cinta de enfunde','Varios colores',2.35,'unidad']]]
 ];
 const PRODUCTS = [];
-RAW.forEach(([c,list])=>list.forEach(([n,m,p,u])=>PRODUCTS.push({c,n,m,p,u:u||'millar'})));
+RAW.forEach(([c,list])=>list.forEach(([n,m,p,u])=>PRODUCTS.push(u === 'pel' ? {c,n,m,p,u:'millar',pel:true} : {c,n,m,p,u:u||'millar'})));
 const INTRO = 'Grato extenderle un cordial y grato saludo acorde a vuestro requerimiento me permito hacer extensiva nuestra propuesta en relación a los productos fabricados por MAGREB S.A.';
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $ = id => document.getElementById(id);
@@ -227,6 +230,17 @@ const fmtUnit = v => { const n = pnum(v); const dec = (String(n).split('.')[1] |
 const fmtMoney = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 const fmtQty = it => { const q = pnum(it.q); const u = UNITS[it.u] || UNITS.unidad; const qs = q.toLocaleString('es-EC', {maximumFractionDigits:2}); return it.u === 'millar' ? `${qs} ${q === 1 ? 'millar' : 'millares'}` : `${qs} ${u.l}`; };
 const lineTotal = it => pnum(it.q) * (UNITS[it.u]?.f || 1) * pnum(it.p);
+/* Película: medida de la funda ancho x largo x espesor -> kg por millar = ancho × largo × espesor × 28,9 */
+const PEL_K = 28.9;
+const nfmt = (n, d = 4) => n.toLocaleString('es-EC', {maximumFractionDigits: d});
+const pelDims = m => { const a = String(m || '').toLowerCase().split(/\s*[x×*]\s*/).map(v => v.trim()).filter(Boolean); if (a.length !== 3) return null; const n = a.map(v => Number(v.replace(',', '.'))); return n.every(v => isFinite(v) && v > 0) ? n : null; };
+const pelKgMillar = it => { const d = pelDims(it.m); return d ? d[0] * d[1] * d[2] * PEL_K : 0; };
+function syncPel(it){
+  if (!it.pel) return;
+  if (it.u === 'kg') { it.p = pnum(it.kg); return; }
+  const kgm = pelKgMillar(it);
+  it.p = kgm ? Math.round(kgm * pnum(it.kg) / 1000 * 1e9) / 1e9 : 0;   // precio por funda; 1 millar = 1.000 fundas
+}
 const total = () => S.items.reduce((a, it) => a + lineTotal(it), 0);
 
 /* ---------- form ---------- */
@@ -238,7 +252,7 @@ $('showTotal').onchange = () => { S.showTotal = $('showTotal').checked; render()
 $('conFirma').onchange = () => { S.conFirma = $('conFirma').checked; render(); };
 $('num').addEventListener('input', () => { const n = parseInt($('num').value.replace(/\D/g,''), 10); if (n > 0) { S.num = n; S.auto = false; render(); } });
 $('num').addEventListener('blur', () => $('num').value = String(S.num).padStart(6,'0'));
-$('addPick').onclick = () => { const p = PRODUCTS[+$('pick').value]; S.items.push({n: p.n, m: p.m, q: 1, u: p.u, p: p.p, ref: p.p}); renderItems(); render(); };
+$('addPick').onclick = () => { const p = PRODUCTS[+$('pick').value]; const it = p.pel ? {n: p.n, m: '', q: 1, u: 'millar', pel: true, kg: p.p, p: 0, ref: p.p} : {n: p.n, m: p.m, q: 1, u: p.u, p: p.p, ref: p.p}; S.items.push(it); renderItems(); render(); if (p.pel) { const ms = $('items').querySelectorAll('.c-m input'); ms[ms.length-1]?.focus(); } };
 $('addFree').onclick = () => { S.items.push({n:'', m:'', q:1, u:'unidad', p:'', ref:null}); renderItems(); render(); const ins = $('items').querySelectorAll('.c-n input'); ins[ins.length-1]?.focus(); };
 
 function renderItems(){
@@ -246,27 +260,37 @@ function renderItems(){
   if (!S.items.length) { box.innerHTML = '<div class="empty">Elige un producto de la lista y pulsa <b>Agregar</b>, o crea una línea libre.</div>'; updSum(); return; }
   box.innerHTML = S.items.map((it,i) => `<div class="it" data-i="${i}">
     <label class="c-n"><span class="h">Producto</span><input data-k="n" value="${esc(it.n)}" placeholder="Descripción"></label>
-    <label class="c-m"><span class="h">Medida</span><input data-k="m" value="${esc(it.m)}"></label>
+    <label class="c-m"><span class="h">Medida</span><input data-k="m" value="${esc(it.m)}"${it.pel ? ' placeholder="Funda: ancho x largo x espesor, ej. 35x74x0.0005"' : ''}></label>
     <label><span class="h">Cantidad</span><input data-k="q" inputmode="decimal" value="${esc(it.q)}"></label>
     <label><span class="h">Unidad</span><select data-k="u">${Object.entries(UNITS).map(([k,u]) => `<option value="${k}"${it.u===k?' selected':''}>${k==='millar'?'Millar':k==='kg'?'Kg':'Unidad'}</option>`).join('')}</select></label>
-    <label><span class="h">Precio unidad</span><input data-k="p" class="price" inputmode="decimal" value="${esc(it.p)}"><div class="ref"></div></label>
+    ${it.pel ? `<label><span class="h">Precio por kg</span><input data-k="kg" class="price" inputmode="decimal" value="${esc(it.kg)}"><div class="ref"></div></label>` : `<label><span class="h">Precio unidad</span><input data-k="p" class="price" inputmode="decimal" value="${esc(it.p)}"><div class="ref"></div></label>`}
     <div class="tot"></div>
     <button class="del" title="Quitar línea" aria-label="Quitar línea">×</button>
+    ${it.pel ? '<div class="calc"></div>' : ''}
   </div>`).join('');
   box.querySelectorAll('.it').forEach(row => {
     const i = +row.dataset.i;
-    row.querySelectorAll('[data-k]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { S.items[i][el.dataset.k] = el.value; updRow(row, i); render(); }));
+    row.querySelectorAll('[data-k]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { S.items[i][el.dataset.k] = el.value; syncPel(S.items[i]); updRow(row, i); render(); }));
     row.querySelector('.del').onclick = () => { S.items.splice(i,1); renderItems(); render(); };
     updRow(row, i);
   });
 }
 function updRow(row, i){
   const it = S.items[i], ref = row.querySelector('.ref'), pi = row.querySelector('.price');
-  const mod = it.ref != null && pnum(it.p) !== it.ref;
+  syncPel(it);
+  const mod = it.ref != null && pnum(it.pel ? it.kg : it.p) !== it.ref;
   pi.classList.toggle('mod', mod);
   ref.className = 'ref' + (mod ? ' mod' : '');
   if (it.ref == null) ref.textContent = 'Sin precio de lista';
-  else { ref.innerHTML = `Lista: ${esc(fmtUnit(it.ref))}${mod ? ' · <button type="button">usar</button>' : ''}`; const b = ref.querySelector('button'); if (b) b.onclick = () => { it.p = it.ref; pi.value = it.ref; updRow(row, i); render(); }; }
+  else { ref.innerHTML = `Lista: ${esc(fmtUnit(it.ref))}${it.pel ? '/kg' : ''}${mod ? ' · <button type="button">usar</button>' : ''}`; const b = ref.querySelector('button'); if (b) b.onclick = () => { if (it.pel) it.kg = it.ref; else it.p = it.ref; pi.value = it.ref; syncPel(it); updRow(row, i); render(); }; }
+  const calc = row.querySelector('.calc');
+  if (calc) {
+    const d = pelDims(it.m), kgm = pelKgMillar(it), kg = pnum(it.kg);
+    calc.classList.toggle('bad', it.u !== 'kg' && !d);
+    if (it.u === 'kg') calc.innerHTML = `Venta por kg: el precio unidad es el precio por kg, <b>${esc(fmtUnit(kg))}</b>.`;
+    else if (!d) calc.textContent = 'Escribe la medida de la funda como ancho x largo x espesor, por ejemplo 35x74x0.0005, para calcular el precio.';
+    else calc.innerHTML = `${esc(d.map(v => nfmt(v, 6)).join(' × '))} × ${esc(nfmt(PEL_K))} = <b>${esc(nfmt(kgm, 2))} kg</b> por millar × ${esc(fmtUnit(kg))}/kg = <b>${esc(fmtMoney(kgm * kg))}</b> por millar → precio unidad <b>${esc(fmtUnit(it.p))}</b> por funda`;
+  }
   row.querySelector('.tot').textContent = fmtMoney(lineTotal(it));
   updSum();
 }
