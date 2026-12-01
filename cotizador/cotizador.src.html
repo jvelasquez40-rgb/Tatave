@@ -200,12 +200,12 @@ const UNITS = {millar:{l:'millar',f:1000}, unidad:{l:'und.',f:1}, kg:{l:'kg',f:1
 const RAW = [
  ['Espuma Dura Duro',[['Cuello Dura Duro','35x50x04',0.085],['Cuello Dura Duro','35x50x05',0.098],['Protector de 4mm Dura Duro','50x55x04',0.126],['Protector Sombrilla Dura Duro','55x55x04',0.126],['Protector de Orito Dura Duro','30x30x05',0.06012],['Protector de Plato Laminado','76x76x04',2,'unidad'],['Protector de Plato Laminado','76x76x08',2.45,'unidad'],['Protector de Gaveta Pitahaya','35x55x04',0.75,'unidad']]],
  ['Espuma EcoPro',[['Cuello Ecopro','35x50x02',0.03],['Cuello Ecopro','35x50x05',0.06],['Protector de 4mm Ecopro','50x55x04',0.075],['Protector de 3mm Ecopro','50x50x03',0.045],['Protector de Plátano Ecopro','75x75x04',0.16851]]],
- ['Lámina espuma',[['Lámina 20x40x0.2 cm','20x40x02',0.015],['Lámina 26x43x0.2 cm','26x43x02',0.026],['Lámina 15x50x0.2 cm','15x50x02',0.015],['Lámina 30x50x0.2 cm','30x50x02',0.03413],['Lámina 32x50x0.2 cm','32x50x02',0.035],['Lámina 35x50x0.3 cm','35x50x03',0.05],['Lámina 37x58.5x0.3 cm','37x58,5x03',0.055],['Metros de malla para fruta','1000 metros',120,'unidad']]],
+ ['Lámina espuma',[['Lámina','',null,'libre'],['Lámina 20x40x0.2 cm','20x40x02',0.015],['Lámina 26x43x0.2 cm','26x43x02',0.026],['Lámina 15x50x0.2 cm','15x50x02',0.015],['Lámina 30x50x0.2 cm','30x50x02',0.03413],['Lámina 32x50x0.2 cm','32x50x02',0.035],['Lámina 35x50x0.3 cm','35x50x03',0.05],['Lámina 37x58.5x0.3 cm','37x58,5x03',0.055],['Metros de malla para fruta','1000 metros',120,'unidad']]],
  ['Película (precio por kg)',[['Película Natural - Agrícola','',2.5,'pel'],['Película Polypride','',2.8,'pel'],['Película Polypride + Azufre','',2.85,'pel'],['Película Tecvan','',3.5,'pel'],['Película Tecvan + Azufre','',3.55,'pel']]],
  ['Otros',[['Cabo Fortex','1H25',18,'unidad'],['Cinta de enfunde','Varios colores',2.35,'unidad']]]
 ];
 const PRODUCTS = [];
-RAW.forEach(([c,list])=>list.forEach(([n,m,p,u])=>PRODUCTS.push(u === 'pel' ? {c,n,m,p,u:'millar',pel:true} : {c,n,m,p,u:u||'millar'})));
+RAW.forEach(([c,list])=>list.forEach(([n,m,p,u])=>PRODUCTS.push(u === 'pel' ? {c,n,m,p,u:'millar',pel:true} : u === 'libre' ? {c,n,m,p:null,u:'millar',libre:true} : {c,n,m,p,u:u||'millar'})));
 const INTRO = 'Grato extenderle un cordial y grato saludo acorde a vuestro requerimiento me permito hacer extensiva nuestra propuesta en relación a los productos fabricados por MAGREB S.A.';
 const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const $ = id => document.getElementById(id);
@@ -244,7 +244,7 @@ function syncPel(it){
 const total = () => S.items.reduce((a, it) => a + lineTotal(it), 0);
 
 /* ---------- form ---------- */
-$('pick').innerHTML = RAW.map(([c]) => `<optgroup label="${esc(c)}">` + PRODUCTS.map((p,i) => p.c === c ? `<option value="${i}">${esc(p.n)}${p.m ? ' · ' + esc(p.m) : ''} — ${fmtUnit(p.p)}${p.u === 'kg' ? ' /kg' : ''}</option>` : '').join('') + '</optgroup>').join('');
+$('pick').innerHTML = RAW.map(([c]) => `<optgroup label="${esc(c)}">` + PRODUCTS.map((p,i) => p.c === c ? `<option value="${i}">${p.libre ? esc(p.n) + ' — escribe la descripción y el precio' : esc(p.n) + (p.m ? ' · ' + esc(p.m) : '') + ' — ' + fmtUnit(p.p) + (p.pel ? ' /kg' : '')}</option>` : '').join('') + '</optgroup>').join('');
 const FIELDS = ['trat','nombre','cargo','empresa','ciudad','fecha','intro','entrega','pago','disp','validez'];
 function fillForm(){ FIELDS.forEach(k => $(k).value = S[k] ?? ''); $('showTotal').checked = !!S.showTotal; $('conFirma').checked = S.conFirma !== false; if (signers.some(x => x.id === S.firmante)) $('firmante').value = S.firmante; $('num').value = String(S.num).padStart(6,'0'); renderItems(); render(); }
 FIELDS.forEach(k => $(k).addEventListener('input', () => { S[k] = $(k).value; render(); }));
@@ -252,7 +252,7 @@ $('showTotal').onchange = () => { S.showTotal = $('showTotal').checked; render()
 $('conFirma').onchange = () => { S.conFirma = $('conFirma').checked; render(); };
 $('num').addEventListener('input', () => { const n = parseInt($('num').value.replace(/\D/g,''), 10); if (n > 0) { S.num = n; S.auto = false; render(); } });
 $('num').addEventListener('blur', () => $('num').value = String(S.num).padStart(6,'0'));
-$('addPick').onclick = () => { const p = PRODUCTS[+$('pick').value]; const it = p.pel ? {n: p.n, m: '', q: 1, u: 'millar', pel: true, kg: p.p, p: 0, ref: p.p} : {n: p.n, m: p.m, q: 1, u: p.u, p: p.p, ref: p.p}; S.items.push(it); renderItems(); render(); if (p.pel) { const ms = $('items').querySelectorAll('.c-m input'); ms[ms.length-1]?.focus(); } };
+$('addPick').onclick = () => { const p = PRODUCTS[+$('pick').value]; const it = p.libre ? {n: p.n + ' ', m: '', q: 1, u: 'millar', p: '', ref: null} : p.pel ? {n: p.n, m: '', q: 1, u: 'millar', pel: true, kg: p.p, p: 0, ref: p.p} : {n: p.n, m: p.m, q: 1, u: p.u, p: p.p, ref: p.p}; S.items.push(it); renderItems(); render(); if (p.pel) { const ms = $('items').querySelectorAll('.c-m input'); ms[ms.length-1]?.focus(); } if (p.libre) { const ns = $('items').querySelectorAll('.c-n input'), el = ns[ns.length-1]; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } };
 $('addFree').onclick = () => { S.items.push({n:'', m:'', q:1, u:'unidad', p:'', ref:null}); renderItems(); render(); const ins = $('items').querySelectorAll('.c-n input'); ins[ins.length-1]?.focus(); };
 
 function renderItems(){
