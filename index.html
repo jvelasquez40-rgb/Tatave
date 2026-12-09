@@ -97,6 +97,21 @@ input,select,button{font:inherit;color:inherit}
 .dtab tr.x td{padding:0 0 6px;white-space:normal}
 .dtab tr.tot td{font-weight:750;border-bottom:0}
 .dname{text-transform:capitalize}
+.pres-amt{font-size:40px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1.1}
+.pres .bar{height:12px}
+.pres-new{display:flex;align-items:center;justify-content:space-between;gap:12px;border:2px dashed var(--line);box-shadow:none}
+.pie-wrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:520px){.pie-wrap{grid-template-columns:minmax(0,1fr)}.pie{width:180px;margin:0 auto}}
+.pie{aspect-ratio:1;border-radius:50%;position:relative}
+.pie::after{content:"";position:absolute;inset:24%;border-radius:50%;background:var(--card)}
+.pie-c{position:absolute;inset:0;display:grid;place-items:center;text-align:center;z-index:1;font-size:12px;color:var(--muted);line-height:1.2}
+.pie-c b{display:block;font-size:15px;color:var(--text);font-variant-numeric:tabular-nums}
+.leg{list-style:none;margin:0;padding:0;font-size:14px}
+.leg li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}
+.leg li i{width:12px;height:12px;border-radius:3px}
+.leg li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leg li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.leg li em{font-style:normal;color:var(--muted);font-size:12px;margin-left:4px}
 .big-ant{font-size:30px;font-weight:800;color:var(--ant)}
 
 .seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:3px}
@@ -134,6 +149,7 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
 <!-- HOY -->
 <section class="view on" id="v-hoy">
   <h1 id="today-label"></h1>
+  <div id="pres-box" style="margin-bottom:10px"></div>
   <div class="card">
     <div class="muted small">Gastado hoy</div>
     <div class="total" id="today-total">$0.00</div>
@@ -157,6 +173,10 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
 
   <h2>Hoy</h2>
   <div class="card" style="padding:4px 12px"><ul class="list" id="today-list"></ul></div>
+
+  <div class="row between" style="margin-top:22px;margin-bottom:10px"><h2 style="margin:0">¿En qué se va tu dinero?</h2></div>
+  <div class="seg" id="pie-seg"><button data-r="hoy">Hoy</button><button data-r="pres" class="on">Presupuesto</button><button data-r="30">30 días</button></div>
+  <div class="card" style="margin-top:10px" id="pie-hoy"></div>
 </section>
 
 <!-- HISTORIAL -->
@@ -188,7 +208,7 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
     <table class="dtab"><thead><tr><th>Día</th><th>Gastado</th><th>vs presup.</th><th>Profit</th></tr></thead><tbody id="h-days"></tbody></table>
     <p class="small muted" style="margin:8px 2px">Toca un día para ver sus gastos. Profit = ingreso del día − lo gastado.</p>
   </div>
-  <h2>Por categoría</h2>
+  <h2>Por tipo de gasto</h2>
   <div class="card" id="h-cats"></div>
 </section>
 
@@ -260,6 +280,23 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
   </form>
 </div>
 
+<div class="sheet-bg" id="pres-bg">
+  <form class="sheet" id="pres-form" autocomplete="off">
+    <div class="row between"><b style="font-size:18px">Tu presupuesto</b><button type="button" class="btn ghost" style="height:38px" id="pres-close">Cerrar</button></div>
+    <p class="small muted" style="margin:8px 0 0">Pon cuánto dinero tienes para gastar. Cada gasto que registres se irá restando, y al terminar el periodo empieza uno nuevo con el mismo monto.</p>
+    <label class="lbl" for="p-amt">Monto del presupuesto</label>
+    <input class="field" style="width:100%" id="p-amt" type="number" inputmode="decimal" step="any" min="0" required placeholder="Ej: 600">
+    <label class="lbl">Cada cuánto</label>
+    <div class="cats" id="p-per"><button type="button" data-p="semana">Semana</button><button type="button" data-p="quincena">Quincena</button><button type="button" data-p="mes">Mes</button></div>
+    <label class="lbl" for="p-start">Empieza el</label>
+    <input class="field" style="width:100%" id="p-start" type="date" required>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:18px">
+      <button type="button" class="btn danger" id="p-del">Quitar</button>
+      <button class="btn">Guardar</button>
+    </div>
+  </form>
+</div>
+
 <div class="toast" id="toast"><span id="toast-msg"></span><button id="toast-btn">Deshacer</button></div>
 
 <script>
@@ -278,6 +315,7 @@ const CATS = [
   {id:'salud',   name:'Salud',         ico:'💊', kw:['medicina','medicinas','doctor','médico','medico','consulta','dentista','gimnasio','gym','pastillas']},
   {id:'otros',   name:'Otros',         ico:'📦', kw:[]}
 ];
+const COLORS = {comida:'#0f766e',cafe:'#d97706',delivery:'#db2777',transp:'#2563eb',compras:'#7c3aed',ocio:'#dc2626',subs:'#0891b2',serv:'#65a30d',salud:'#ea580c',otros:'#64748b'};
 const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 
 function load(){
@@ -456,6 +494,82 @@ function snap(force){
   const old = db.days[k];
   if(force || !old || old.budget!==cur.budget || old.income!==cur.income){ db.days[k]=cur; save(); }
 }
+/* ---------- Presupuesto por periodo ---------- */
+const kDate = k => { const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d); };
+function addPeriod(d, per){ const x=new Date(d); if(per==='semana') x.setDate(x.getDate()+7); else if(per==='quincena') x.setDate(x.getDate()+15); else x.setMonth(x.getMonth()+1); return x; }
+function presPeriod(){
+  const P = S().pres; if(!P || !(P.amount>0)) return null;
+  let start = kDate(P.start), end = addPeriod(start, P.per);
+  const now = new Date();
+  if(now < start) return {P, start, end, future:true};
+  let guard=0; while(now >= end && guard++<1000){ start=end; end=addPeriod(start,P.per); }
+  return {P, start, end};
+}
+const PERN = {semana:'semanal', quincena:'quincenal', mes:'mensual'};
+function renderPres(){
+  const r = presPeriod();
+  if(!r){ $('#pres-box').innerHTML = `<div class="card pres-new"><div><b>Crea tu presupuesto</b><div class="small muted">Pon cuánto tienes para la semana, quincena o mes y la app te irá restando cada gasto.</div></div><button class="btn" id="pres-open" type="button" style="flex:none">Crear</button></div>`; return; }
+  const {P,start,end} = r;
+  const list = db.expenses.filter(e=>e.ts>=start.getTime() && e.ts<end.getTime());
+  const spent = sum(list), left = P.amount-spent, pct = Math.min(100, spent/P.amount*100);
+  const today = new Date(); today.setHours(0,0,0,0);
+  const daysLeft = Math.max(1, Math.round((end-Math.max(today,start))/864e5));
+  const f = d => d.toLocaleDateString('es',{day:'numeric',month:'short'});
+  const last = new Date(end); last.setDate(last.getDate()-1);
+  $('#pres-box').innerHTML = `<div class="card pres">
+    <div class="row between small"><span class="muted">Presupuesto ${PERN[P.per]} · ${f(start)} – ${f(last)}</span><button class="btn ghost" id="pres-open" type="button" style="height:32px;padding:0 12px;font-size:13px">Editar</button></div>
+    <div class="small muted" style="margin-top:6px">${r.future?'Empieza el '+f(start):left>=0?'Te quedan':'Te pasaste por'}</div>
+    <div class="pres-amt" style="color:${left>=0?(pct>85?'var(--ant)':'var(--good)'):'var(--danger)'}">${fmt(Math.abs(left))}</div>
+    <div class="bar ${left<0?'over':''}"><i style="width:${pct}%"></i></div>
+    <div class="row between small" style="margin-top:8px;flex-wrap:wrap;gap:4px 12px"><span class="muted">Gastado ${fmt(spent)} de ${fmt(P.amount)}</span><span class="muted">${left>0?`${daysLeft} ${daysLeft===1?'día':'días'} · puedes gastar <b style="color:var(--text)">${fmt(left/daysLeft)}</b> al día`:left<0?'Ajusta tus gastos el resto del periodo':'Llegaste al límite'}</span></div>
+  </div>`;
+}
+let presPer='mes';
+function paintPer(){ $('#p-per').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.p===presPer)); }
+$('#p-per').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ presPer=b.dataset.p; paintPer(); } });
+$('#pres-box').addEventListener('click',e=>{
+  if(!e.target.closest('#pres-open')) return;
+  const P = S().pres;
+  presPer = P?P.per:'mes'; paintPer();
+  $('#p-amt').value = P?P.amount:''; $('#p-start').value = P?P.start:todayKey();
+  $('#p-del').style.display = P?'':'none';
+  $('#pres-bg').classList.add('on'); setTimeout(()=>$('#p-amt').focus(),50);
+});
+const closePres = ()=>$('#pres-bg').classList.remove('on');
+$('#pres-close').onclick = closePres;
+$('#pres-bg').addEventListener('click',e=>{ if(e.target.id==='pres-bg') closePres(); });
+$('#pres-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const a = parseFloat($('#p-amt').value); if(!(a>0)) return;
+  S().pres = {amount:a, per:presPer, start:$('#p-start').value||todayKey()};
+  save(); closePres(); render(); toast('Presupuesto guardado');
+});
+$('#p-del').onclick = ()=>{ if(confirm('¿Quitar el presupuesto?')){ delete S().pres; save(); closePres(); render(); } };
+
+/* ---------- Gráfico de pastel ---------- */
+function pieHTML(list, emptyMsg){
+  const T = sum(list);
+  if(!T) return `<div class="empty">${emptyMsg||'Sin gastos todavía.'}</div>`;
+  const by = {}; list.forEach(e=>by[e.cat]=(by[e.cat]||0)+e.amount);
+  const cats = Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  let acc = 0;
+  const stops = cats.map(([id,v])=>{ const a=acc/T*360, b=(acc+=v)/T*360; return `${COLORS[id]||COLORS.otros} ${a}deg ${b}deg`; }).join(',');
+  return `<div class="pie-wrap"><div class="pie" style="background:conic-gradient(${stops})"><div class="pie-c"><div>Total<b>${fmt(T)}</b></div></div></div>
+    <ul class="leg">${cats.map(([id,v])=>{const c=CAT[id]||CAT.otros;return `<li><i style="background:${COLORS[id]||COLORS.otros}"></i><span>${c.ico} ${c.name}</span><b>${fmt(v)}<em>${Math.round(v/T*100)}%</em></b></li>`}).join('')}</ul></div>`;
+}
+let pieRange = 'pres';
+$('#pie-seg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; pieRange=b.dataset.r; renderPie(); });
+function renderPie(){
+  let list, msg;
+  const r = presPeriod();
+  let pr = pieRange; if(pr==='pres' && !r) pr='30';
+  $('#pie-seg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.r===pr));
+  if(pr==='hoy'){ const k=todayKey(); list=db.expenses.filter(e=>dayKey(e.ts)===k); msg='Aún no hay gastos hoy.'; }
+  else if(pr==='pres'){ list=db.expenses.filter(e=>e.ts>=r.start.getTime()&&e.ts<r.end.getTime()); msg='Aún no hay gastos en este presupuesto.'; }
+  else { const t=Date.now()-30*864e5; list=db.expenses.filter(e=>e.ts>=t); msg='Sin gastos en los últimos 30 días.'; }
+  $('#pie-hoy').innerHTML = pieHTML(list, msg);
+}
+
 function renderToday(){
   $('#today-label').textContent = new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
   const tk = todayKey();
@@ -468,9 +582,10 @@ function renderToday(){
   if(b>0){
     const left = b-total, pct = Math.min(100, total/b*100);
     $('#budget-box').innerHTML = `<div class="row between small" style="margin-top:6px"><span class="muted">Presupuesto ${fmt(b)}</span><b style="color:${left>=0?'var(--good)':'var(--danger)'}">${left>=0?'Te quedan '+fmt(left):'Te pasaste '+fmt(-left)}</b></div><div class="bar ${left<0?'over':''}"><i style="width:${pct}%"></i></div>`;
-  } else $('#budget-box').innerHTML = `<div class="small muted" style="margin-top:4px">Define un presupuesto diario en Ajustes para ver cuánto ahorras.</div>`;
+  } else $('#budget-box').innerHTML = S().pres ? '' : `<div class="small muted" style="margin-top:4px">Define un presupuesto diario en Ajustes para ver cuánto ahorras.</div>`;
   const inc = plan(tk).income;
   if(inc>0){ const pr = inc-total; $('#budget-box').innerHTML += `<div class="row between small" style="margin-top:8px"><span class="muted">Ingreso del día ${fmt(inc)}</span><b style="color:${pr>=0?'var(--good)':'var(--danger)'}">Profit ${pr<0?'−':''}${fmt(Math.abs(pr))}</b></div>`; }
+  renderPres(); renderPie();
   $('#today-list').innerHTML = list.length ? list.map(e=>itemHTML(e)).join('') : `<li class="empty">Aún no hay gastos hoy.<br>Toca el micrófono para empezar.</li>`;
 }
 
@@ -511,11 +626,7 @@ function renderHist(){
     if(openDay===r.k) h += `<tr class="x"><td colspan="4">${r.arr.length?`<ul class="list">${r.arr.map(e=>itemHTML(e)).join('')}</ul>`:'<div class="empty" style="padding:10px">Sin gastos este día.</div>'}</td></tr>`;
     return h;
   }).join('') + `<tr class="tot"><td>Total</td><td>${fmt(T)}</td><td class="${B?B-T>=0?'pos':'neg':''}">${B?signed(B-T):'—'}</td><td class="${I?P>=0?'pos':'neg':''}">${I?signed(P):'—'}</td></tr>`;
-  // categorías
-  const byCat = {}; list.forEach(e=>byCat[e.cat]=(byCat[e.cat]||0)+e.amount);
-  const cats = Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
-  const max = cats.length?cats[0][1]:1;
-  $('#h-cats').innerHTML = cats.length ? cats.map(([id,v])=>{const c=CAT[id]||CAT.otros;return `<div class="cat-row"><div style="font-size:20px">${c.ico}</div><div><div class="row between small"><b>${c.name}</b><span class="muted">${Math.round(v/T*100)}%</span></div><div class="bar"><i style="width:${v/max*100}%"></i></div></div><b class="small" style="font-variant-numeric:tabular-nums">${fmt(v)}</b></div>`}).join('') : '<div class="empty">Sin gastos en este periodo.</div>';
+  $('#h-cats').innerHTML = pieHTML(list, 'Sin gastos en este periodo.');
 }
 function toggleDay(k){ openDay = openDay===k ? null : k; renderHist(); }
 $('#h-days').addEventListener('click',e=>{ const tr=e.target.closest('tr.d'); if(tr) toggleDay(tr.dataset.k); });
