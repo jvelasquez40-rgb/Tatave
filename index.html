@@ -112,6 +112,8 @@ input,select,button{font:inherit;color:inherit}
 .leg li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .leg li b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .leg li em{font-style:normal;color:var(--muted);font-size:12px;margin-left:4px}
+.item .amt.in{color:var(--good)}
+.ico.in{background:var(--accent-soft)}
 .big-ant{font-size:30px;font-weight:800;color:var(--ant)}
 
 .seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:3px}
@@ -165,10 +167,10 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
       <button type="button" class="mic" id="mic" aria-label="Dictar gasto por voz">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
       </button>
-      <input class="field" id="quick" placeholder="Ej: café 3.50 y taxi 12" enterkeyhint="done">
+      <input class="field" id="quick" placeholder="Ej: café 3.50 · me pagaron 500" enterkeyhint="done">
       <button class="btn" type="submit" aria-label="Agregar">+</button>
     </form>
-    <p class="hint" id="hint">Toca el micrófono y di: <b>“gasté 4 dólares en café”</b></p>
+    <p class="hint" id="hint">Toca el micrófono y di: <b>“gasté 4 dólares en café”</b> o <b>“me pagaron 500”</b></p>
   </div>
 
   <h2>Hoy</h2>
@@ -231,7 +233,7 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
   <h1>Ajustes</h1>
   <div class="card">
     <div class="set-row"><div><b>Moneda</b><div class="small muted">Símbolo que se muestra</div></div><input class="field" id="s-cur" maxlength="4"></div>
-    <div class="set-row"><div><b>Ingreso mensual</b><div class="small muted">Lo que esperas ganar al mes (sueldo, ventas…). Se reparte por día para calcular tu profit diario.</div></div><input class="field" id="s-inc" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="set-row"><div><b>Ingreso mensual</b><div class="small muted">Lo que esperas ganar al mes (sueldo, ventas…). Se reparte por día para calcular tu profit diario. Si registras tus ingresos por voz, déjalo en 0 para no contarlos dos veces.</div></div><input class="field" id="s-inc" type="number" inputmode="decimal" min="0" step="any"></div>
     <div class="set-row"><div><b>Presupuesto diario</b><div class="small muted">Lo que te permites gastar al día. Lo que no gastas es tu ahorro (“profit”) del día. 0 = sin límite.</div></div><input class="field" id="s-bud" type="number" inputmode="decimal" min="0" step="any"></div>
     <div class="set-row"><div><b>Monto hormiga</b><div class="small muted">Gastos iguales o menores a esto cuentan como hormiga</div></div><input class="field" id="s-ant" type="number" inputmode="decimal" min="0" step="any"></div>
   </div>
@@ -243,7 +245,7 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
       <button class="btn ghost full" id="exp-json">Guardar copia de seguridad</button>
       <button class="btn ghost full" id="imp-json">Restaurar copia de seguridad</button>
       <input type="file" id="imp-file" accept="application/json,.json" hidden>
-      <button class="btn danger full" id="wipe">Borrar todos los gastos</button>
+      <button class="btn danger full" id="wipe">Borrar todos los gastos e ingresos</button>
     </div>
   </div>
   <h2>Instalar como app</h2>
@@ -269,8 +271,8 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
     <input class="field" style="width:100%" id="e-amt" type="number" inputmode="decimal" step="any" min="0" required>
     <label class="lbl" for="e-desc">Descripción</label>
     <input class="field" style="width:100%" id="e-desc" required>
-    <label class="lbl">Categoría</label>
-    <div class="cats" id="e-cats"></div>
+    <div id="e-catbox"><label class="lbl">Categoría</label>
+    <div class="cats" id="e-cats"></div></div>
     <label class="lbl" for="e-date">Fecha y hora</label>
     <input class="field" style="width:100%" id="e-date" type="datetime-local" required>
     <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:18px">
@@ -320,9 +322,9 @@ const CAT = Object.fromEntries(CATS.map(c=>[c.id,c]));
 
 function load(){
   try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && Array.isArray(d.expenses)) return d; }catch(e){}
-  return {expenses:[], settings:{currency:'$', budget:0, antMax:5, income:0}, days:{}};
+  return {expenses:[], incomes:[], settings:{currency:'$', budget:0, antMax:5, income:0}, days:{}};
 }
-let db = load(); db.days ||= {};
+let db = load(); db.days ||= {}; db.incomes ||= [];
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(db)); }catch(e){ toast('No se pudo guardar en este dispositivo'); } }
 const S = () => db.settings;
 
@@ -381,7 +383,7 @@ function parseNum(s){
   return +s.replace(/[.,]/g,'');
 }
 
-const FILLER = new Set('gaste gastado gastamos pague pagado pagamos compre compramos me costo costo costaron por en de del el la los las un una unos unas para con y al a mi hoy que fue fueron dolares dolar pesos peso euros euro soles sol bolivares quetzales colones lempiras reales mxn usd eur cop ars clp pen centavos centimos lucas pavos bucks'.split(' '));
+const FILLER = new Set('cobro cobraron deje dejamos gaste gastado gastamos pague pagado pagamos compre compramos me costo costo costaron por en de del el la los las un una unos unas para con y al a mi hoy que fue fueron dolares dolar pesos peso euros euro soles sol bolivares quetzales colones lempiras reales mxn usd eur cop ars clp pen centavos centimos lucas pavos bucks'.split(' '));
 
 function guessCat(desc){
   const d = ' '+strip(desc)+' ';
@@ -389,18 +391,25 @@ function guessCat(desc){
   return 'otros';
 }
 
+// Palabras que indican que es un INGRESO y no un gasto
+const INCOME_RE = /(^|\s)(\+|me pagaron|pagaron|cobre|cobramos|recibi|recibimos|ingreso|ingrese|ingresaron|ingresos|entraron|me entro|vendi|vendimos|gane|ganamos|depositaron|me depositaron|sueldo|salario|me dieron propina|transfirieron|me dieron|bono|comision|me devolvieron|reembolso)(?=\s|$|\d)/;
+const INCOME_DROP = new Set('+ me pagaron cobre cobro cobramos recibi recibimos ingreso ingrese ingresaron ingresos entrada entraron entro gane ganamos depositaron deposito transfirieron dieron abono devolvieron'.split(' '));
 function parseOne(seg){
+  const low = ' '+strip(seg).replace(/\+/g,' + ')+' ';
+  const isIn = INCOME_RE.test(low) && !/\s(pague|pagamos|gaste|gastamos|compre|compramos|deje|di|me cobraron|cobraron)\s/.test(low);
   const nums = [...seg.matchAll(/\d[\d.,]*\d|\d/g)];
   if(!nums.length) return null;
   const m = nums[0];
   const amount = parseNum(m[0]);
   if(!(amount>0)) return null;
   let rest = (seg.slice(0,m.index)+' '+seg.slice(m.index+m[0].length)).replace(/[$€£¢]/g,' ');
-  const words = rest.split(/[\s.,;:!¿?¡]+/).filter(w=>w && !FILLER.has(strip(w)));
+  rest = rest.replace(/\+/g,' ');
+  let words = rest.split(/[\s.,;:!¿?¡]+/).filter(w=>w && !FILLER.has(strip(w)));
+  if(isIn) words = words.filter(w=>!INCOME_DROP.has(strip(w))).map(w=>/^vend/i.test(strip(w))?'venta':w);
   let desc = words.join(' ').trim();
-  if(!desc) desc = 'Gasto';
+  if(!desc) desc = isIn ? 'Ingreso' : 'Gasto';
   desc = desc.charAt(0).toUpperCase()+desc.slice(1);
-  return {amount, desc, cat:guessCat(desc)};
+  return isIn ? {type:'in', amount, desc} : {amount, desc, cat:guessCat(desc)};
 }
 
 function parseInput(text){
@@ -420,16 +429,18 @@ function parseInput(text){
 let lastAdded = null;
 function addExpenses(list){
   const now = Date.now();
-  const added = list.map((x,i)=>({id:uid(), amount:x.amount, desc:x.desc, cat:x.cat, ts:now+i}));
-  db.expenses.push(...added); save(); render();
+  const added = list.map((x,i)=>x.type==='in' ? {id:uid(), type:'in', amount:x.amount, desc:x.desc, ts:now+i} : {id:uid(), amount:x.amount, desc:x.desc, cat:x.cat, ts:now+i});
+  db.expenses.push(...added.filter(a=>a.type!=='in'));
+  db.incomes.push(...added.filter(a=>a.type==='in').map(({type,...r})=>r));
+  save(); render();
   lastAdded = {type:'add', ids:added.map(a=>a.id)};
-  const txt = added.map(a=>`${a.desc} ${fmt(a.amount)}`).join(' · ');
+  const txt = added.map(a=>`${a.type==='in'?'💵 ingreso ':''}${a.desc} ${a.type==='in'?'+':''}${fmt(a.amount)}`).join(' · ');
   toast('Agregado: '+txt, true);
 }
 function undo(){
   if(!lastAdded) return;
-  if(lastAdded.type==='add') db.expenses = db.expenses.filter(e=>!lastAdded.ids.includes(e.id));
-  if(lastAdded.type==='del') db.expenses.push(lastAdded.item);
+  if(lastAdded.type==='add'){ db.expenses = db.expenses.filter(e=>!lastAdded.ids.includes(e.id)); db.incomes = db.incomes.filter(e=>!lastAdded.ids.includes(e.id)); }
+  if(lastAdded.type==='del') (lastAdded.inc?db.incomes:db.expenses).push(lastAdded.item);
   lastAdded = null; save(); render(); hideToast();
 }
 
@@ -437,7 +448,7 @@ $('#quick-form').addEventListener('submit', ev=>{
   ev.preventDefault();
   const v = $('#quick').value; if(!v.trim()) return;
   const list = parseInput(v);
-  if(!list.length){ setHint('No encontré un monto. Prueba: <b>“almuerzo 12.50”</b>'); return; }
+  if(!list.length){ setHint('No encontré un monto. Prueba: <b>“almuerzo 12.50”</b> o <b>“me pagaron 500”</b>'); return; }
   $('#quick').value=''; setHint('Toca un gasto para cambiar su categoría o corregirlo.');
   addExpenses(list);
 });
@@ -481,6 +492,12 @@ function itemHTML(e, showDate){
   return `<li class="item" data-id="${e.id}"><div class="ico">${c.ico}</div><div class="info"><div class="desc">${esc(e.desc)}</div><div class="small muted">${c.name} · ${when} ${isAnt(e)?'<span class="pill ant">🐜 hormiga</span>':''}</div></div><div class="amt">${fmt(e.amount)}</div></li>`;
 }
 const sum = arr => arr.reduce((a,e)=>a+e.amount,0);
+function incHTML(e){
+  return `<li class="item" data-inc="${e.id}"><div class="ico in">💵</div><div class="info"><div class="desc">${esc(e.desc)}</div><div class="small muted">Ingreso · ${timeStr(e.ts)}</div></div><div class="amt in">+${fmt(e.amount)}</div></li>`;
+}
+const incOn = k => db.incomes.filter(e=>dayKey(e.ts)===k);
+const rowHTML = e => e.inc ? incHTML(e) : itemHTML(e);
+const mixed = (ex, ins) => [...ex, ...ins.map(i=>({...i, inc:true}))].sort((a,b)=>b.ts-a.ts);
 
 /* Cada día guarda el presupuesto e ingreso que tenía, para que cambiar Ajustes no altere días pasados */
 const daysInMonth = k => { const [y,m]=k.split('-').map(Number); return new Date(y,m,0).getDate(); };
@@ -583,10 +600,11 @@ function renderToday(){
     const left = b-total, pct = Math.min(100, total/b*100);
     $('#budget-box').innerHTML = `<div class="row between small" style="margin-top:6px"><span class="muted">Presupuesto ${fmt(b)}</span><b style="color:${left>=0?'var(--good)':'var(--danger)'}">${left>=0?'Te quedan '+fmt(left):'Te pasaste '+fmt(-left)}</b></div><div class="bar ${left<0?'over':''}"><i style="width:${pct}%"></i></div>`;
   } else $('#budget-box').innerHTML = S().pres ? '' : `<div class="small muted" style="margin-top:4px">Define un presupuesto diario en Ajustes para ver cuánto ahorras.</div>`;
-  const inc = plan(tk).income;
-  if(inc>0){ const pr = inc-total; $('#budget-box').innerHTML += `<div class="row between small" style="margin-top:8px"><span class="muted">Ingreso del día ${fmt(inc)}</span><b style="color:${pr>=0?'var(--good)':'var(--danger)'}">Profit ${pr<0?'−':''}${fmt(Math.abs(pr))}</b></div>`; }
+  const todayIn = incOn(tk), real = sum(todayIn), inc = plan(tk).income + real;
+  if(inc>0){ const pr = inc-total; $('#budget-box').innerHTML += `<div class="row between small" style="margin-top:8px"><span class="muted">${real?'Ingresos de hoy':'Ingreso del día'} ${fmt(inc)}</span><b style="color:${pr>=0?'var(--good)':'var(--danger)'}">Profit ${pr<0?'−':''}${fmt(Math.abs(pr))}</b></div>`; }
   renderPres(); renderPie();
-  $('#today-list').innerHTML = list.length ? list.map(e=>itemHTML(e)).join('') : `<li class="empty">Aún no hay gastos hoy.<br>Toca el micrófono para empezar.</li>`;
+  const all = mixed(list, todayIn);
+  $('#today-list').innerHTML = all.length ? all.map(rowHTML).join('') : `<li class="empty">Aún no hay movimientos hoy.<br>Toca el micrófono para empezar.</li>`;
 }
 
 let range = '30', openDay = null;
@@ -595,7 +613,7 @@ function renderHist(){
   const keys = [];
   for(let i=n-1;i>=0;i--){ const d=new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()-i); keys.push(dayKey(d.getTime())); }
   const byDay = {}; db.expenses.forEach(e=>{ const k=dayKey(e.ts); (byDay[k] ||= []).push(e); });
-  const rows = keys.map(k=>{ const p=plan(k), arr=(byDay[k]||[]).sort((a,b)=>b.ts-a.ts), t=sum(arr); return {k, arr, t, b:p.budget, inc:p.income}; });
+  const rows = keys.map(k=>{ const p=plan(k), arr=(byDay[k]||[]).sort((a,b)=>b.ts-a.ts), t=sum(arr); const ins=incOn(k); return {k, arr, ins, t, b:p.budget, inc:p.income+sum(ins)}; });
   const list = rows.flatMap(r=>r.arr);
   const T = sum(list), B = rows.reduce((a,r)=>a+r.b,0), I = rows.reduce((a,r)=>a+r.inc,0), P = I-T;
   $('#h-plabel').textContent = `Profit de los últimos ${n} días`;
@@ -622,8 +640,8 @@ function renderHist(){
     const d = new Date(r.k+'T12:00:00');
     const name = r.k===todayKey() ? 'Hoy' : d.toLocaleDateString('es',{weekday:'short',day:'numeric',month:'short'});
     const vb = r.b ? r.b-r.t : null, pr = r.inc ? r.inc-r.t : null;
-    let h = `<tr class="d" data-k="${r.k}"><td class="dname">${name}${r.arr.length?` <span class="small muted">(${r.arr.length})</span>`:''}</td><td>${r.t?fmt(r.t):'<span class="muted">—</span>'}</td><td class="${vb===null?'':vb>=0?'pos':'neg'}">${vb===null?'—':signed(vb)}</td><td class="${pr===null?'':pr>=0?'pos':'neg'}">${pr===null?'—':signed(pr)}</td></tr>`;
-    if(openDay===r.k) h += `<tr class="x"><td colspan="4">${r.arr.length?`<ul class="list">${r.arr.map(e=>itemHTML(e)).join('')}</ul>`:'<div class="empty" style="padding:10px">Sin gastos este día.</div>'}</td></tr>`;
+    let h = `<tr class="d" data-k="${r.k}"><td class="dname">${name}${r.arr.length?` <span class="small muted">(${r.arr.length})</span>`:''}${r.ins.length?' <span class="small" style="color:var(--good)">💵</span>':''}</td><td>${r.t?fmt(r.t):'<span class="muted">—</span>'}</td><td class="${vb===null?'':vb>=0?'pos':'neg'}">${vb===null?'—':signed(vb)}</td><td class="${pr===null?'':pr>=0?'pos':'neg'}">${pr===null?'—':signed(pr)}</td></tr>`;
+    if(openDay===r.k) h += `<tr class="x"><td colspan="4">${r.arr.length||r.ins.length?`<ul class="list">${mixed(r.arr,r.ins).map(rowHTML).join('')}</ul>`:'<div class="empty" style="padding:10px">Sin movimientos este día.</div>'}</td></tr>`;
     return h;
   }).join('') + `<tr class="tot"><td>Total</td><td>${fmt(T)}</td><td class="${B?B-T>=0?'pos':'neg':''}">${B?signed(B-T):'—'}</td><td class="${I?P>=0?'pos':'neg':''}">${I?signed(P):'—'}</td></tr>`;
   $('#h-cats').innerHTML = pieHTML(list, 'Sin gastos en este periodo.');
@@ -661,15 +679,17 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.addEventListener('clic
 $('#range-seg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; range=b.dataset.r; $('#range-seg').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); renderHist(); });
 
 /* ---------- Editar ---------- */
-let editing=null, editCat='otros';
+let editing=null, editCat='otros', editInc=false;
 $('#e-cats').innerHTML = CATS.map(c=>`<button type="button" data-c="${c.id}">${c.ico} ${c.name}</button>`).join('');
 $('#e-cats').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; editCat=b.dataset.c; paintCats(); });
 function paintCats(){ $('#e-cats').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===editCat)); }
 function toLocalInput(ts){ const d=new Date(ts); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
 document.addEventListener('click',e=>{
-  const li = e.target.closest('.item[data-id]'); if(!li) return;
-  const x = db.expenses.find(z=>z.id===li.dataset.id); if(!x) return;
-  editing = x; editCat = x.cat;
+  const li = e.target.closest('.item[data-id],.item[data-inc]'); if(!li) return;
+  editInc = !!li.dataset.inc;
+  const x = editInc ? db.incomes.find(z=>z.id===li.dataset.inc) : db.expenses.find(z=>z.id===li.dataset.id); if(!x) return;
+  editing = x; editCat = x.cat||'otros';
+  $('#e-catbox').hidden = editInc; $('#edit-title').textContent = editInc ? 'Editar ingreso' : 'Editar gasto';
   $('#e-amt').value = x.amount; $('#e-desc').value = x.desc; $('#e-date').value = toLocalInput(x.ts);
   paintCats(); $('#sheet-bg').classList.add('on');
 });
@@ -679,15 +699,15 @@ $('#sheet-bg').addEventListener('click',e=>{ if(e.target.id==='sheet-bg') closeS
 $('#edit-form').addEventListener('submit',e=>{
   e.preventDefault(); if(!editing) return;
   const a = parseFloat($('#e-amt').value); if(!(a>0)) return;
-  editing.amount=a; editing.desc=$('#e-desc').value.trim()||'Gasto'; editing.cat=editCat;
+  editing.amount=a; editing.desc=$('#e-desc').value.trim()||(editInc?'Ingreso':'Gasto'); if(!editInc) editing.cat=editCat;
   const t = new Date($('#e-date').value).getTime(); if(t) editing.ts=t;
-  save(); closeSheet(); render(); toast('Gasto actualizado');
+  save(); closeSheet(); render(); toast(editInc?'Ingreso actualizado':'Gasto actualizado');
 });
 $('#e-del').onclick = ()=>{
   if(!editing) return;
-  db.expenses = db.expenses.filter(z=>z.id!==editing.id);
-  lastAdded = {type:'del', item:editing};
-  save(); closeSheet(); render(); toast('Gasto eliminado', true);
+  if(editInc) db.incomes = db.incomes.filter(z=>z.id!==editing.id); else db.expenses = db.expenses.filter(z=>z.id!==editing.id);
+  lastAdded = {type:'del', item:editing, inc:editInc};
+  const w = editInc; save(); closeSheet(); render(); toast(w?'Ingreso eliminado':'Gasto eliminado', true);
 };
 
 /* ---------- Ajustes ---------- */
@@ -702,8 +722,8 @@ function download(name, text, type){
   document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();}, 500);
 }
 $('#exp-csv').onclick = ()=>{
-  const rows = [['Fecha','Hora','Descripción','Categoría','Monto','Hormiga']];
-  [...db.expenses].sort((a,b)=>a.ts-b.ts).forEach(e=>rows.push([dayKey(e.ts), timeStr(e.ts), e.desc, (CAT[e.cat]||CAT.otros).name, e.amount.toFixed(2), isAnt(e)?'Sí':'No']));
+  const rows = [['Fecha','Hora','Tipo','Descripción','Categoría','Monto','Hormiga']];
+  mixed(db.expenses, db.incomes).reverse().forEach(e=>rows.push(e.inc ? [dayKey(e.ts), timeStr(e.ts), 'Ingreso', e.desc, '', e.amount.toFixed(2), ''] : [dayKey(e.ts), timeStr(e.ts), 'Gasto', e.desc, (CAT[e.cat]||CAT.otros).name, (-e.amount).toFixed(2), isAnt(e)?'Sí':'No']));
   const csv = '﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
   download('gastos-'+todayKey()+'.csv', csv, 'text/csv');
 };
@@ -716,11 +736,14 @@ $('#imp-file').addEventListener('change', async e=>{
     if(!Array.isArray(d.expenses)) throw 0;
     const have = new Set(db.expenses.map(x=>x.id));
     const nuevos = d.expenses.filter(x=>x && x.id && !have.has(x.id) && x.amount>0);
-    db.expenses.push(...nuevos); if(d.days) for(const k in d.days) db.days[k] ||= d.days[k]; save(); render(); toast(`Se agregaron ${nuevos.length} gastos`);
+    const haveI = new Set(db.incomes.map(x=>x.id));
+    const nuevosI = (d.incomes||[]).filter(x=>x && x.id && !haveI.has(x.id) && x.amount>0);
+    db.incomes.push(...nuevosI);
+    db.expenses.push(...nuevos); if(d.days) for(const k in d.days) db.days[k] ||= d.days[k]; save(); render(); toast(`Se agregaron ${nuevos.length} gastos y ${nuevosI.length} ingresos`);
   }catch(err){ toast('Ese archivo no es una copia válida'); }
   e.target.value='';
 });
-$('#wipe').onclick = ()=>{ if(confirm('¿Borrar TODOS los gastos? Esto no se puede deshacer.')){ db.expenses=[]; save(); render(); toast('Todo borrado'); } };
+$('#wipe').onclick = ()=>{ if(confirm('¿Borrar TODOS los gastos e ingresos? Esto no se puede deshacer.')){ db.expenses=[]; db.incomes=[]; save(); render(); toast('Todo borrado'); } };
 
 /* ---------- Toast ---------- */
 let tt;
