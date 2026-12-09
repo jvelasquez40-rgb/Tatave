@@ -141,7 +141,10 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
 .toast button{border:0;background:none;color:var(--accent);font-weight:700;cursor:pointer;filter:brightness(1.4)}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .set-row:last-child{border-bottom:0}
-.set-row input{width:120px;height:42px;text-align:right}
+.set-row>div{flex:1;min-width:0}
+.set-row input.field{flex:0 0 140px;width:140px;height:48px;text-align:right;font-size:17px;font-weight:600;background:var(--card);border:1.5px solid var(--line)}
+.set-row input.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.set-row input.field::placeholder{color:var(--muted);font-weight:400}
 .tip{border-left:3px solid var(--ant);padding:8px 12px;background:var(--ant-soft);border-radius:8px;margin-top:10px;font-size:14px}
 </style>
 </head>
@@ -232,10 +235,10 @@ label.lbl{display:block;font-size:13px;font-weight:600;color:var(--muted);margin
 <section class="view" id="v-set">
   <h1>Ajustes</h1>
   <div class="card">
-    <div class="set-row"><div><b>Moneda</b><div class="small muted">Símbolo que se muestra</div></div><input class="field" id="s-cur" maxlength="4"></div>
-    <div class="set-row"><div><b>Ingreso mensual</b><div class="small muted">Lo que esperas ganar al mes (sueldo, ventas…). Se reparte por día para calcular tu profit diario. Si registras tus ingresos por voz, déjalo en 0 para no contarlos dos veces.</div></div><input class="field" id="s-inc" type="number" inputmode="decimal" min="0" step="any"></div>
-    <div class="set-row"><div><b>Presupuesto diario</b><div class="small muted">Lo que te permites gastar al día. Lo que no gastas es tu ahorro (“profit”) del día. 0 = sin límite.</div></div><input class="field" id="s-bud" type="number" inputmode="decimal" min="0" step="any"></div>
-    <div class="set-row"><div><b>Monto hormiga</b><div class="small muted">Gastos iguales o menores a esto cuentan como hormiga</div></div><input class="field" id="s-ant" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="set-row"><div><b>Moneda</b><div class="small muted">Símbolo que se muestra</div></div><input class="field" id="s-cur" placeholder="$" maxlength="4"></div>
+    <div class="set-row"><div><b>Ingreso mensual</b><div class="small muted">Lo que esperas ganar al mes (sueldo, ventas…). Se reparte por día para calcular tu profit diario. Si registras tus ingresos por voz, déjalo en 0 para no contarlos dos veces.</div></div><input class="field" id="s-inc" placeholder="0" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="set-row"><div><b>Presupuesto diario</b><div class="small muted">Lo que te permites gastar al día. Lo que no gastas es tu ahorro (“profit”) del día. 0 = sin límite.</div></div><input class="field" id="s-bud" placeholder="0" type="number" inputmode="decimal" min="0" step="any"></div>
+    <div class="set-row"><div><b>Monto hormiga</b><div class="small muted">Gastos iguales o menores a esto cuentan como hormiga</div></div><input class="field" id="s-ant" placeholder="5" type="number" inputmode="decimal" min="0" step="any"></div>
   </div>
   <h2>Tus datos</h2>
   <div class="card">
@@ -712,10 +715,10 @@ $('#e-del').onclick = ()=>{
 
 /* ---------- Ajustes ---------- */
 function loadSettings(){ $('#s-inc').value=S().income||''; $('#s-cur').value=S().currency; $('#s-bud').value=S().budget||''; $('#s-ant').value=S().antMax; }
-$('#s-cur').addEventListener('change',e=>{ S().currency = e.target.value.trim()||'$'; save(); render(); });
-$('#s-inc').addEventListener('change',e=>{ S().income = Math.max(0, parseFloat(e.target.value)||0); snap(true); save(); render(); });
-$('#s-bud').addEventListener('change',e=>{ S().budget = Math.max(0, parseFloat(e.target.value)||0); snap(true); save(); render(); });
-$('#s-ant').addEventListener('change',e=>{ S().antMax = Math.max(0, parseFloat(e.target.value)||0); save(); render(); });
+$('#s-cur').addEventListener('change',e=>{ setTimeout(()=>toast('Guardado ✓'),0); S().currency = e.target.value.trim()||'$'; save(); render(); });
+$('#s-inc').addEventListener('change',e=>{ setTimeout(()=>toast('Guardado ✓'),0); S().income = Math.max(0, parseFloat(e.target.value)||0); snap(true); save(); render(); });
+$('#s-bud').addEventListener('change',e=>{ setTimeout(()=>toast('Guardado ✓'),0); S().budget = Math.max(0, parseFloat(e.target.value)||0); snap(true); save(); render(); });
+$('#s-ant').addEventListener('change',e=>{ setTimeout(()=>toast('Guardado ✓'),0); S().antMax = Math.max(0, parseFloat(e.target.value)||0); save(); render(); });
 
 function download(name, text, type){
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name;
