@@ -1,5 +1,5 @@
 {
-  "name": "menos-ruido-mas-intencion",
+  "name": "mi-planificador-empresarial",
   "version": "1.0.0",
   "private": true,
   "scripts": { "build": "node build.js" },

@@ -41,7 +41,7 @@
     const negrita = await doc.embedFont(fuentes.negrita, { subset: true });
     const media = await doc.embedFont(fuentes.media, { subset: true });
     const helv = await doc.embedFont(StandardFonts.Helvetica);
-    doc.setTitle('Menos ruido. Más intención. Planificador semanal', { showInWindowTitleBar: true });
+    doc.setTitle('Mi planificador empresarial', { showInWindowTitleBar: true });
     doc.setLanguage('es');
     doc.setSubject(id ? 'semana:' + id : 'Planificador semanal');
 
@@ -98,7 +98,7 @@
 
     // Encabezado
     texto('PLANIFICADOR SEMANAL', M, 34, 7);
-    texto('Menos ruido. Más intención.', M, 58, 23);
+    texto('Mi planificador empresarial', M, 58, 23);
     texto('SEMANA DEL', XL, 34, 7);
     campo('semana', 'Semana del', XL, 40, LADO, 17, { tam: 10 });
     linea(XL, 58, XL + LADO, 58);

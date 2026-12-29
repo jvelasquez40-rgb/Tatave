@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Menos ruido. Más intención.</title>
+<title>Mi planificador empresarial</title>
 <style>
 @font-face{font-family:Mont;font-weight:500;src:url(data:font/ttf;base64,{{MEDIA}})}
 @font-face{font-family:Mont;font-weight:700;src:url(data:font/ttf;base64,{{NEGRITA}})}
@@ -38,7 +38,7 @@ h1{font-size:clamp(24px,2.7vw,38px);line-height:1.1;margin:0}
 .dia.finde header{background:var(--malva);color:var(--morado)}
 .dia header input{background:#fff;color:var(--morado);text-align:center;height:22px;border:0;margin-top:3px;font-size:13px}
 input:not([type=checkbox]),textarea{width:100%;border:0;border-bottom:1px solid var(--linea);background:none;border-radius:0;height:30px;padding:2px 4px}
-textarea{display:block;height:39px;resize:none;font-size:13px;line-height:17px;overflow:hidden}
+textarea{display:block;height:auto;min-height:39px;field-sizing:content;resize:none;font-size:13px;line-height:17px;overflow:hidden}
 textarea:focus,input:not([type=checkbox]):focus{background:#FFF6EA;outline:0;box-shadow:inset 0 -2px var(--rosa)}
 .dia textarea:last-child{border-bottom:0}
 h2.t{font-size:13px;margin:0 0 4px;padding:5px 10px}
@@ -93,7 +93,7 @@ dialog div{display:flex;gap:8px;justify-content:end}
 <script>
 {
 const $ = i => document.getElementById(i), { DIAS, CLAVES, N, dos } = Plantilla;
-const CLAVE = 'menos-ruido.v1', RAIZ = 'Menos ruido Mas intencion';
+const CLAVE = 'menos-ruido.v1', RAIZ = 'Mi planificador empresarial';
 const MES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 let db = { semanas: {}, abierta: '', tamano: 'carta' }, guardable = true;
 
@@ -124,7 +124,7 @@ const nums = n => Array.from({ length: n }, (_, i) => i + 1);
 const ent = (n, l, max = 90) => `<input type="text" data-c="${n}" aria-label="${l}" maxlength="${max}" autocomplete="off">`;
 const chk = (n, l) => `<input type="checkbox" data-c="${n}" aria-label="${l}">`;
 $('hoja').innerHTML = `
-<div class="cab"><h1>Menos ruido. Más intención.</h1><label>Semana del ${ent('semana', 'Semana del', 40)}</label></div>
+<div class="cab"><h1>Mi planificador empresarial</h1><label>Semana del ${ent('semana', 'Semana del', 40)}</label></div>
 <div class="cuerpo"><div>
   <div class="dias">${DIAS.map((d, i) => `<div class="dia${i > 4 ? ' finde' : ''}"><header>${d[0].toUpperCase() + d.slice(1)}${ent(CLAVES[i] + '_fecha', 'Fecha del ' + d, 14)}</header>${
     nums(N.filas).map(r => `<textarea data-c="${CLAVES[i]}_${dos(r)}" aria-label="${d}, línea ${r}" maxlength="60" rows="2"></textarea>`).join('')}</div>`).join('')}</div>
