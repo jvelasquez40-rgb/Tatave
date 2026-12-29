@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Menos ruido. Más intención.</title>
+<style>
+@font-face{font-family:Mont;font-weight:500;src:url(data:font/ttf;base64,{{MEDIA}})}
+@font-face{font-family:Mont;font-weight:700;src:url(data:font/ttf;base64,{{NEGRITA}})}
+:root{color-scheme:light;--morado:#3B2250;--malva:#CDA6AF;--rosa:#8E5C66;--durazno:#F8CB94;--linea:#D9C3CA;--fondo:#EFE3DC}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--fondo);color:var(--morado);font:500 14px/1.4 Mont,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select{min-height:42px;border:1px solid var(--morado);border-radius:8px;background:#fff;padding:0 14px;cursor:pointer}
+button.fuerte{background:var(--morado);color:#fff}
+button:hover{background:#F6ECEF}button.fuerte:hover{background:#523270}
+:focus-visible{outline:2px solid var(--rosa);outline-offset:1px}
+#app{display:grid;grid-template-columns:220px minmax(0,1fr);gap:20px;padding:20px;max-width:1560px;margin:auto}
+aside{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:10px}
+aside h2{font-size:18px;margin:4px 0 0}
+#lista{overflow:auto;flex:1}
+#lista h3{font-size:13px;margin:14px 0 4px;color:var(--rosa)}
+#lista button{display:block;width:100%;text-align:left;border-color:transparent;background:none;padding:6px 10px}
+#lista button:hover{background:#fff8}
+#lista button[aria-current]{background:#fff;font-weight:700}
+#lista small{display:block;font-weight:500}
+.barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+#estado{margin-right:auto;font-size:13px}
+.hoja{background:#fff;padding:26px 28px;box-shadow:0 6px 24px #3b225026}
+.cab{display:flex;justify-content:space-between;align-items:end;gap:24px;border-bottom:1px solid;padding-bottom:12px;margin-bottom:14px}
+h1{font-size:clamp(24px,2.7vw,38px);line-height:1.1;margin:0}
+.cab label{width:250px;font-size:13px;font-weight:700}
+.cuerpo{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:18px}
+.dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid;border-top:0}
+.dia+.dia{border-left:1px solid}
+.dia header{background:var(--morado);color:#fff;text-align:center;font-weight:700;font-size:13px;padding:7px 8px}
+.dia.finde header{background:var(--malva);color:var(--morado)}
+.dia header input{background:#fff;color:var(--morado);text-align:center;height:22px;border:0;margin-top:3px;font-size:13px}
+input:not([type=checkbox]),textarea{width:100%;border:0;border-bottom:1px solid var(--linea);background:none;border-radius:0;height:30px;padding:2px 4px}
+textarea{display:block;height:39px;resize:none;font-size:13px;line-height:17px;overflow:hidden}
+textarea:focus,input:not([type=checkbox]):focus{background:#FFF6EA;outline:0;box-shadow:inset 0 -2px var(--rosa)}
+.dia textarea:last-child{border-bottom:0}
+h2.t{font-size:13px;margin:0 0 4px;padding:5px 10px}
+.durazno{background:var(--durazno)}.malva{background:var(--malva)}.morado{background:var(--morado);color:#fff}.rosa{background:var(--rosa);color:#fff}
+.pie{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:16px}
+.lado section{margin-bottom:16px}.lado p{margin:6px 0 0;font-size:13px}
+.fila{display:flex;align-items:center;gap:8px}.fila b{width:20px}
+input[type=checkbox]{appearance:none;flex:none;width:20px;height:20px;border:1.5px solid var(--morado);border-radius:3px;margin:0;cursor:pointer;background:#fff}
+input[type=checkbox]:checked{background:var(--morado);box-shadow:inset 0 0 0 3px #fff}
+.hab{display:grid;grid-template-columns:minmax(0,1fr) repeat(7,20px);gap:3px;align-items:center;text-align:center;font-weight:700;font-size:13px}
+.hab input[type=checkbox]{border-color:var(--rosa);border-radius:50%}.hab input[type=checkbox]:checked{background:var(--rosa)}
+dialog{border:0;border-radius:12px;padding:24px;width:min(420px,92vw);color:inherit}
+dialog::backdrop{background:#3b225080}
+dialog h2{margin:0 0 8px;font-size:20px}
+dialog input{border:1px solid var(--morado)!important;border-radius:8px!important;height:44px!important;margin:10px 0 18px}
+dialog div{display:flex;gap:8px;justify-content:end}
+@media(max-width:1150px){.cuerpo{grid-template-columns:minmax(0,1fr)}.lado{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}}
+@media(max-width:900px){#app{grid-template-columns:minmax(0,1fr);padding:12px}aside{position:static}#lista{max-height:180px}
+.hoja{padding:18px 14px}.dias{grid-template-columns:minmax(0,1fr)}.dia+.dia{border-left:0}input:not([type=checkbox]),textarea{font-size:16px}
+.cab{display:block}.cab label{display:block;width:auto;margin-top:12px}.pie,.lado{grid-template-columns:minmax(0,1fr)}#estado{width:100%}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside>
+    <h2>Mis semanas</h2>
+    <button class="fuerte" id="nueva">Nueva semana</button>
+    <nav id="lista" aria-label="Semanas guardadas"></nav>
+    <button id="importar">Importar</button>
+    <input type="file" id="archivo" accept=".pdf,.zip,.json" multiple hidden>
+  </aside>
+  <main>
+    <div class="barra">
+      <span id="estado" role="status"></span>
+      <select id="tamano" aria-label="Tamaño de la hoja"><option value="carta">Hoja carta</option><option value="a4">Hoja A4</option></select>
+      <button id="borrar">Borrar semana</button>
+      <button id="imprimir">Abrir para imprimir</button>
+      <button id="pdf">Descargar PDF</button>
+      <button id="carpeta">Guardar en una carpeta</button>
+      <button class="fuerte" id="zip">Exportar carpeta (ZIP)</button>
+    </div>
+    <div class="hoja" id="hoja"></div>
+  </main>
+</div>
+<dialog id="dlg"><form method="dialog">
+  <h2 id="dlgT"></h2><span id="dlgP"></span>
+  <input type="date" id="dlgF" aria-label="Fecha">
+  <div><button value="no" formnovalidate>Cancelar</button><button class="fuerte" value="si" id="dlgOk">Aceptar</button></div>
+</form></dialog>
+{{LIBS}}
+<script>{{PLANTILLA}}</script>
+<script>
+{
+const $ = i => document.getElementById(i), { DIAS, CLAVES, N, dos } = Plantilla;
+const CLAVE = 'menos-ruido.v1', RAIZ = 'Menos ruido Mas intencion';
+const MES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+let db = { semanas: {}, abierta: '', tamano: 'carta' }, guardable = true;
+
+/* ---------- fechas ---------- */
+const aFecha = id => { const [a, m, d] = id.split('-').map(Number); return new Date(a, m - 1, d); };
+const aId = f => `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`;
+const mas = (id, n) => { const f = aFecha(id); f.setDate(f.getDate() + n); return aId(f); };
+const lunes = id => mas(id, -((aFecha(id).getDay() + 6) % 7));
+const corta = id => `${aFecha(id).getDate()} ${MES[aFecha(id).getMonth()].slice(0, 3).toLowerCase()}`;
+const rotulo = id => `${corta(id)} al ${corta(mas(id, 6))} ${mas(id, 6).slice(0, 4)}`;
+function enBlanco(id) {
+  const d = { semana: rotulo(id) };
+  CLAVES.forEach((k, i) => d[k + '_fecha'] = corta(mas(id, i)));
+  return d;
+}
+const tieneAlgo = d => Object.keys(d).some(k => d[k] && k !== 'semana' && !k.endsWith('_fecha'));
+
+/* ---------- guardado ---------- */
+const decir = t => $('estado').textContent = t;
+function guardar() {
+  try { localStorage.setItem(CLAVE, JSON.stringify(db)); guardable = true; return true; }
+  catch (e) { guardable = false; decir('Este navegador no deja guardar. Exporta tu carpeta antes de cerrar.'); return false; }
+}
+try { const g = JSON.parse(localStorage.getItem(CLAVE)); if (g && g.semanas) db = Object.assign(db, g); } catch (e) { guardable = false; }
+
+/* ---------- hoja ---------- */
+const nums = n => Array.from({ length: n }, (_, i) => i + 1);
+const ent = (n, l, max = 90) => `<input type="text" data-c="${n}" aria-label="${l}" maxlength="${max}" autocomplete="off">`;
+const chk = (n, l) => `<input type="checkbox" data-c="${n}" aria-label="${l}">`;
+$('hoja').innerHTML = `
+<div class="cab"><h1>Menos ruido. Más intención.</h1><label>Semana del ${ent('semana', 'Semana del', 40)}</label></div>
+<div class="cuerpo"><div>
+  <div class="dias">${DIAS.map((d, i) => `<div class="dia${i > 4 ? ' finde' : ''}"><header>${d[0].toUpperCase() + d.slice(1)}${ent(CLAVES[i] + '_fecha', 'Fecha del ' + d, 14)}</header>${
+    nums(N.filas).map(r => `<textarea data-c="${CLAVES[i]}_${dos(r)}" aria-label="${d}, línea ${r}" maxlength="60" rows="2"></textarea>`).join('')}</div>`).join('')}</div>
+  <div class="pie">
+    <section><h2 class="t durazno">Notas</h2>${nums(N.notas).map(r => ent('notas_' + r, 'Notas, línea ' + r, 110)).join('')}</section>
+    <section><h2 class="t malva">Mi espacio de bienestar</h2>${nums(N.bienestar).map(r => ent('bienestar_' + r, 'Bienestar, línea ' + r, 75)).join('')}</section>
+  </div></div>
+  <div class="lado">
+    <section><h2 class="t durazno">Enfoque semanal</h2><p>¿En qué quiero concentrarme esta semana?</p>${nums(N.enfoque).map(r => ent('enfoque_' + r, 'Enfoque, línea ' + r, 65)).join('')}</section>
+    <section><h2 class="t morado">Mis 3 prioridades</h2>${nums(N.prioridades).map(r => `<div class="fila"><b>${dos(r)}</b>${ent('prioridad_' + r, 'Prioridad ' + r, 60)}</div>`).join('')}</section>
+    <section><h2 class="t rosa">Tareas pendientes</h2>${nums(N.tareas).map(r => `<div class="fila">${chk(`tarea_${r}_ok`, `Tarea ${r} hecha`)}${ent('tarea_' + r, 'Tarea ' + r, 60)}</div>`).join('')}</section>
+    <section><h2 class="t malva">Control de hábitos</h2><div class="hab"><span></span>${[...'LMMJVSD'].map(l => `<span>${l}</span>`).join('')}${
+      nums(N.habitos).map(r => ent('habito_' + r, 'Hábito ' + r, 28) + CLAVES.map((k, i) => chk(`habito_${r}_${k}`, `Hábito ${r}, ${DIAS[i]}`)).join('')).join('')}</div></section>
+  </div></div>`;
+const campos = [...document.querySelectorAll('[data-c]')];
+const textos = campos.filter(c => c.type !== 'checkbox');
+
+function abrir(id) {
+  if (!db.semanas[id]) db.semanas[id] = enBlanco(id);
+  db.abierta = id;
+  const d = db.semanas[id];
+  for (const c of campos) if (c.type === 'checkbox') c.checked = !!d[c.dataset.c]; else c.value = d[c.dataset.c] || '';
+  if (guardar()) decir('');
+  pintarLista();
+}
+function pintarLista() {
+  let grupo = '', nodos = [];
+  for (const id of Object.keys(db.semanas).sort().reverse()) {
+    const g = `${MES[+id.slice(5, 7) - 1]} ${id.slice(0, 4)}`;
+    if (g !== grupo) { const h = document.createElement('h3'); h.textContent = grupo = g; nodos.push(h); }
+    const b = document.createElement('button'), s = document.createElement('small'), d = db.semanas[id];
+    const t = nums(N.tareas).filter(r => d['tarea_' + r]), ok = t.filter(r => d[`tarea_${r}_ok`]);
+    b.textContent = `${corta(id)} al ${corta(mas(id, 6))}`;
+    if (t.length) { s.textContent = `${ok.length} de ${t.length} tareas hechas`; b.append(s); }
+    if (id === db.abierta) b.setAttribute('aria-current', 'true');
+    b.onclick = () => abrir(id);
+    nodos.push(b);
+  }
+  $('lista').replaceChildren(...nodos);
+}
+$('hoja').addEventListener('input', e => {
+  const c = e.target, k = c.dataset.c, d = db.semanas[db.abierta];
+  if (/\n/.test(c.value)) c.value = c.value.replace(/\s*\n\s*/g, ' ');
+  const v = c.type === 'checkbox' ? c.checked : c.value;
+  if (v) d[k] = v; else delete d[k];
+  if (guardar()) decir('Guardado en este navegador');
+  if (k.startsWith('tarea_')) pintarLista();
+});
+$('hoja').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.target.type === 'checkbox') return;
+  e.preventDefault();
+  const s = textos[textos.indexOf(e.target) + 1]; if (s) s.focus();
+});
+
+/* ---------- diálogo ---------- */
+function preguntar(titulo, detalle, { fecha = '', ok = 'Aceptar' } = {}) {
+  $('dlgT').textContent = titulo; $('dlgP').textContent = detalle; $('dlgOk').textContent = ok;
+  $('dlgF').hidden = !fecha; $('dlgF').required = !!fecha; $('dlgF').value = fecha;
+  $('dlg').returnValue = 'no'; $('dlg').showModal();
+  return new Promise(r => $('dlg').onclose = () => r($('dlg').returnValue === 'si' ? (fecha ? $('dlgF').value : true) : null));
+}
+// Enter en el campo de fecha debe aceptar, no cancelar.
+$('dlgF').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('dlgOk').click(); } };
+function libre() { let id = lunes(aId(new Date())); while (db.semanas[id]) id = mas(id, 7); return id; }
+
+$('nueva').onclick = async () => {
+  const f = await preguntar('Nueva semana', 'Elige cualquier día de la semana que quieres planear.', { fecha: libre(), ok: 'Crear semana' });
+  if (f) abrir(lunes(f));
+};
+$('borrar').onclick = async () => {
+  if (!await preguntar('Borrar esta semana', `Se borrará todo lo escrito del ${rotulo(db.abierta)}. No se puede deshacer.`, { ok: 'Borrar semana' })) return;
+  delete db.semanas[db.abierta];
+  abrir(Object.keys(db.semanas).sort().pop() || lunes(aId(new Date())));
+  decir('Semana borrada');
+};
+$('tamano').value = db.tamano;
+$('tamano').onchange = e => { db.tamano = e.target.value; guardar(); };
+
+/* ---------- PDF y carpeta ---------- */
+const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+let fuentes;
+function hacerPDF(id) {
+  fuentes = fuentes || { media: bytes('{{MEDIA}}'), negrita: bytes('{{NEGRITA}}') };
+  return Plantilla.crear({ PDFLib, fontkit, fuentes, tamano: db.tamano, datos: db.semanas[id], id });
+}
+const nombre = id => `Semana ${id}.pdf`;
+const ruta = id => [id.slice(0, 4), `${id.slice(5, 7)} ${MES[+id.slice(5, 7) - 1]}`, nombre(id)];
+const respaldo = () => JSON.stringify({ planificador: 1, semanas: db.semanas }, null, 1);
+function bajar(datos, n, tipo) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([datos], { type: tipo })); a.download = n;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const plural = n => `${n} ${n === 1 ? 'semana' : 'semanas'}`;
+function accion(boton, fn) {
+  $(boton).onclick = async () => {
+    $(boton).disabled = true;
+    try { await fn(); } catch (e) { decir(e.name === 'AbortError' ? '' : 'No se pudo completar: ' + e.message); }
+    $(boton).disabled = false;
+  };
+}
+accion('pdf', async () => { bajar(await hacerPDF(db.abierta), nombre(db.abierta), 'application/pdf'); decir('PDF descargado'); });
+accion('imprimir', async () => {
+  const v = window.open('', '_blank'); // se abre antes de esperar, para que no lo bloqueen
+  const url = URL.createObjectURL(new Blob([await hacerPDF(db.abierta)], { type: 'application/pdf' }));
+  if (v) v.location = url; else decir('El navegador bloqueó la ventana. Usa "Descargar PDF" e imprime desde ahí.');
+});
+accion('zip', async () => {
+  const z = new JSZip(), ids = Object.keys(db.semanas).sort();
+  for (const [i, id] of ids.entries()) { decir(`Preparando ${i + 1} de ${ids.length}`); z.file([RAIZ, ...ruta(id)].join('/'), await hacerPDF(id)); }
+  z.file(RAIZ + '/respaldo.json', respaldo());
+  bajar(await z.generateAsync({ type: 'blob', compression: 'DEFLATE' }), `${RAIZ} ${aId(new Date())}.zip`, 'application/zip');
+  decir(`Carpeta exportada con ${plural(ids.length)}`);
+});
+if (!window.showDirectoryPicker) $('carpeta').hidden = true;
+accion('carpeta', async () => {
+  const base = await showDirectoryPicker({ id: 'planificador', mode: 'readwrite' });
+  const raiz = base.name === RAIZ ? base : await base.getDirectoryHandle(RAIZ, { create: true });
+  const escribir = async (dir, n, d) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(d); await w.close(); };
+  const ids = Object.keys(db.semanas).sort();
+  for (const [i, id] of ids.entries()) {
+    decir(`Guardando ${i + 1} de ${ids.length}`);
+    const [a, m, n] = ruta(id);
+    await escribir(await (await raiz.getDirectoryHandle(a, { create: true })).getDirectoryHandle(m, { create: true }), n, await hacerPDF(id));
+  }
+  await escribir(raiz, 'respaldo.json', respaldo());
+  decir(`${plural(ids.length)} en la carpeta "${RAIZ}"`);
+});
+
+/* ---------- importar ---------- */
+const validos = new Map(campos.map(c => [c.dataset.c, c.type === 'checkbox' ? 'boolean' : 'string']));
+const idValido = id => /^\d{4}-\d\d-\d\d$/.test(id) && aId(aFecha(id)) === id && lunes(id) === id;
+async function meter(id, datos) {
+  const d = {};
+  for (const [k, v] of Object.entries(datos || {})) if (v && typeof v === validos.get(k)) d[k] = v;
+  const actual = db.semanas[id], igual = o => JSON.stringify(Object.entries(o).sort());
+  if (actual && igual(actual) === igual(d)) return 0;
+  if (actual && tieneAlgo(actual) && !await preguntar('Esta semana ya existe', `La semana del ${rotulo(id)} ya tiene contenido. ¿Quieres reemplazarlo por el del archivo?`, { ok: 'Reemplazar' })) return 0;
+  db.semanas[id] = Object.assign(enBlanco(id), d);
+  ultima = id; return 1;
+}
+let ultima = '';
+async function meterJSON(t) {
+  const j = JSON.parse(t); let n = 0;
+  if (!j || !j.semanas) throw new Error('no es un respaldo de este planificador');
+  for (const id of Object.keys(j.semanas)) if (idValido(id)) n += await meter(id, j.semanas[id]);
+  return n;
+}
+async function meterPDF(b, n) {
+  const p = await Plantilla.leer(PDFLib, b);
+  let id = idValido(p.id) ? p.id : '';
+  if (!id) { const f = await preguntar('¿De qué semana es?', `${n}: elige cualquier día de esa semana.`, { fecha: libre(), ok: 'Importar' }); if (!f) return 0; id = lunes(f); }
+  return meter(id, p.datos);
+}
+$('importar').onclick = () => $('archivo').click();
+$('archivo').onchange = async e => {
+  let n = 0; const fallas = []; ultima = '';
+  for (const f of [...e.target.files]) {
+    try {
+      if (/\.json$/i.test(f.name)) n += await meterJSON(await f.text());
+      else if (/\.zip$/i.test(f.name)) {
+        const z = await JSZip.loadAsync(await f.arrayBuffer()), r = z.file(/(^|\/)respaldo\.json$/)[0];
+        if (r) n += await meterJSON(await r.async('string'));
+        else for (const x of z.file(/\.pdf$/i)) n += await meterPDF(await x.async('uint8array'), x.name);
+      } else n += await meterPDF(await f.arrayBuffer(), f.name);
+    } catch (err) { fallas.push(f.name); }
+  }
+  e.target.value = '';
+  abrir(ultima || db.abierta);
+  if (guardable) decir((n ? `${n === 1 ? 'Se importó' : 'Se importaron'} ${plural(n)}.` : 'No había semanas nuevas.') + (fallas.length ? ` No pude leer: ${fallas.join(', ')}` : ''));
+};
+
+// Otra pestaña abierta no debe pisar lo escrito en esta.
+addEventListener('storage', e => { if (e.key === CLAVE && e.newValue) { const a = db.abierta; db = Object.assign(db, JSON.parse(e.newValue)); abrirSinGuardar(a); } });
+function abrirSinGuardar(id) {
+  db.abierta = db.semanas[id] ? id : Object.keys(db.semanas)[0]; const d = db.semanas[db.abierta] || {};
+  for (const c of campos) if (c.type === 'checkbox') c.checked = !!d[c.dataset.c]; else if (c !== document.activeElement) c.value = d[c.dataset.c] || '';
+  pintarLista();
+}
+abrir(db.semanas[db.abierta] ? db.abierta : lunes(aId(new Date())));
+if (!guardable) decir('Este navegador no deja guardar. Exporta tu carpeta antes de cerrar.');
+}
+</script>
+</body>
+</html>

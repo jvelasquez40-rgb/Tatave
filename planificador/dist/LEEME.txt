@@ -1,0 +1,26 @@
+MENOS RUIDO. MÁS INTENCIÓN.
+Planificador semanal · para tu uso personal
+
+QUÉ HAY AQUÍ
+- Planificador semanal - Carta.pdf / A4.pdf
+  La hoja en blanco. Escribe en ella desde el computador, la tableta o el celular, o imprímela las veces que quieras.
+- Mi planificador.html
+  Tu archivador de semanas. Ábrelo con doble clic en el computador (Chrome o Edge, de preferencia). No necesita internet.
+
+SI USAS SOLO EL PDF
+1. Ábrelo con Adobe Acrobat Reader (gratis) u otro lector que permita rellenar formularios.
+2. Escribe y usa "Guardar como" con el nombre de la semana. Así la hoja en blanco queda intacta.
+3. El botón "Vaciar para otra semana" borra la hoja. No se imprime y algunos lectores no lo activan;
+   en ese caso, vuelve a abrir la hoja en blanco.
+
+SI USAS "MI PLANIFICADOR"
+1. Escribe: cada semana se guarda sola en ese navegador.
+2. "Exportar carpeta (ZIP)" descarga todas tus semanas en PDF, ordenadas por año y mes.
+   "Guardar en una carpeta" las escribe directamente en la carpeta que elijas (solo Chrome y Edge).
+   Si repites la exportación en la misma carpeta, los PDF de esas semanas se reemplazan.
+3. "Importar" trae de vuelta un ZIP exportado, un respaldo o PDF que hayas rellenado por fuera.
+
+IMPORTANTE
+Tus semanas viven en el navegador donde las escribes. Si borras sus datos, se pierden:
+exporta tu carpeta con frecuencia, por ejemplo cada viernes.
+Los PDF no admiten emojis; en "Mi planificador" sí se conservan.
